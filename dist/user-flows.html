@@ -238,12 +238,12 @@ const FLOWS = [
 
 {group:'Team member', id:'m-time', role:'member', title:'M3. Log hours', goal:'Record hours where you are working, and see each day across projects.',
  nodes:[
-  ['s','s',1,0,'Time Log calendar, or inside a job'],['n','a',1,1,'Calendar: drag a time slot. Job: Log hours in the work log'],['fm','a',1,2,'Check date, From and To, pick the job, add a note'],
+  ['s','s',1,0,'Time Log calendar, or inside a job'],['n','a',1,1,'Calendar: drag across a time slot. Job: Log hours in the work log'],['fm','a',1,2,'Check date, From and To, pick the job, add a note'],
   ['v','d',1,3,'Valid slot (max 12h)?'],['er','x',0,3,'Message says what to fix'],
   ['sv','y',1,4,'Saved to the calendar and the job work log. Undo offered'],['dy','a',1,5,'Another job in the same hours? Add it in parallel'],['q','d',1,6,'Mistake?'],['ed','a',2,6,'Edit the slot, or delete it (confirm, then Undo)'],
   ['e','e',1,7,'Hours count toward your record and project cost']],
  edges:[['s','n'],['n','fm'],['fm','v'],['v','er','No'],['v','sv','Yes'],['sv','dy'],['dy','q'],['q','ed','Yes'],['q','e','No'],['ed','e','','vh']],
- notes:['A member sees only their own calendar, and logs only on their own jobs. A job work log shows every entry on that job.','Different jobs can share a time slot. Each counts its own hours; the page also shows clock time. The same job cannot overlap itself.','Future dates are not allowed. With no project allocated, the Log hours buttons are hidden.']},
+ notes:['A member sees only their own calendar, and logs only on their own jobs. A job work log shows every entry on that job.','Different jobs can share a time slot. Each counts its own hours; the page also shows clock time. The same job cannot overlap itself.','Like calendar meetings, a slot can be dragged to another time or day, or resized by its edges. On a phone, press and hold first.','Future dates are not allowed. With no project allocated, the Log hours buttons are hidden.']},
 
 {group:'Team member', id:'m-files', role:'member', title:'M4. Projects and files', goal:'See only the projects you are on, and do only what your access allows.',
  nodes:[

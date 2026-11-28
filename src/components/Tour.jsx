@@ -25,7 +25,7 @@ const MEMBER_STEPS = [
   { targets: ['nav', 'menu'], title: 'Where things live', body: 'Projects you have been added to, My Jobs, your Time Log and Files are all one tap away.', place: 'right' },
   { targets: ['search'], title: 'Find anything fast', body: 'Press ⌘K (Ctrl K on Windows) to search your projects, jobs and files.', place: 'bottom' },
   { route: '/jobs', targets: ['create'], title: 'Add a job by typing a line', body: 'Try "Site visit report Prestige Towers due fri 4h". It fills the project, date and estimate for you. You can add jobs to projects where your admin has given you write access.', place: 'bottom' },
-  { route: '/time-log', targets: ['action'], title: 'Log your hours', body: 'Drag across the calendar to log a time slot on a job. Slots can overlap for parallel work. You can also log hours inside any job.', place: 'bottom' },
+  { route: '/time-log', targets: ['action'], title: 'Log your hours', body: 'Drag across the calendar to log a time slot on a job, then drag it to move or resize it. Slots can overlap for parallel work. You can also log hours inside any job.', place: 'bottom' },
   { targets: ['account'], title: 'You are set', body: 'Replay this tour or sign out from here whenever you like.', place: 'bottom' },
 ]
 
