@@ -20,6 +20,15 @@ export function accessLevel(project, user) {
   return project.access?.[user.staffId] || 'write'
 }
 
+// Whether there is anything this person can log new time against. A team member needs an open
+// project and a job of their own in it; without that the Log hours buttons are not shown.
+export function useCanLogHours() {
+  const tasks = useStore(s => s.tasks)
+  const { isAdmin, staffId, myProjects } = useAccess()
+  const open = new Set(myProjects.filter(p => !isClosed(p)).map(p => p.id))
+  return tasks.some(t => open.has(t.projectId) && (isAdmin || t.assigneeId === staffId))
+}
+
 export function useAccess() {
   const user = useAuth(s => s.user)
   const projects = useStore(s => s.projects)

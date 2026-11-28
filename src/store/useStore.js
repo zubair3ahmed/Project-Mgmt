@@ -84,7 +84,7 @@ const DATA_KEYS = ['tasks', 'projects', 'staff', 'clients', 'timeLogs', 'milesto
 const persistOptions = {
   name: 'structflow-data',
   // v2 adds per-person project access; older saved demo data is replaced by the new sample data.
-  version: 4,
+  version: 5,
   migrate: () => undefined,
   // Blob URLs only exist in the tab that made them, so attachment links are not saved.
   partialize: s => {
@@ -323,12 +323,13 @@ const useStore = create(persist((set, get) => ({
   updateTimeLog: (id, updates) =>
     set(s => {
       const old = s.timeLogs.find(l => l.id === id)
-      const hoursDiff = updates.hours !== undefined ? updates.hours - (old?.hours || 0) : 0
+      if (!old) return s
+      const next = { ...old, ...updates }
+      // the old job gives the hours back and the (possibly different) new job takes them
+      const change = t => (t.id === next.taskId ? next.hours : 0) - (t.id === old.taskId ? old.hours : 0)
       return {
-        timeLogs: s.timeLogs.map(l => l.id === id ? { ...l, ...updates } : l),
-        tasks: hoursDiff !== 0 ? s.tasks.map(t =>
-          t.id === (old?.taskId) ? { ...t, loggedHours: Math.max(0, (t.loggedHours || 0) + hoursDiff) } : t
-        ) : s.tasks,
+        timeLogs: s.timeLogs.map(l => l.id === id ? next : l),
+        tasks: s.tasks.map(t => (change(t) ? { ...t, loggedHours: Math.max(0, (t.loggedHours || 0) + change(t)) } : t)),
       }
     }),
 

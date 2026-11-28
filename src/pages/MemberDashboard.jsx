@@ -69,8 +69,7 @@ export default function MemberDashboard() {
         <Header title={`${greeting}, ${user.name.split(' ')[0]}`} subtitle={new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })} />
         <div className="flex-1 overflow-y-auto p-6">
           <EmptyState icon={Coffee} title="Nothing assigned to you yet"
-            description="When your admin adds you to a project or assigns you a job, it shows up here with one-click Start and Done. You can also add a job of your own."
-            action={{ label: 'Open time log', to: '/time-log' }} />
+            description="When your admin adds you to a project or assigns you a job, it shows up here with one-click Start and Done." />
         </div>
       </div>
     )

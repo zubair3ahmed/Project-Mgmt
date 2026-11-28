@@ -1,11 +1,16 @@
+import { useState } from 'react'
 import EmptyState from '../components/EmptyState'
-import { BarChart3 } from 'lucide-react'
+import { BarChart3, Download } from 'lucide-react'
 import Header from '../components/Header'
 import StatCard from '../components/StatCard'
 import ProgressBar from '../components/ProgressBar'
 import Avatar from '../components/Avatar'
 import { StatusBadge } from '../components/Badge'
 import useStore from '../store/useStore'
+import useToast from '../store/useToast'
+import { Button, Select } from '../components/FormField'
+import { downloadCsv, slug } from '../lib/downloadReport'
+import { todayISO, round } from '../lib/timeSlots'
 import { Link } from 'react-router-dom'
 import { staffBreakdown, formatINR } from '../lib/attribution'
 
@@ -22,38 +27,58 @@ export default function Reports() {
   const milestones = useStore(s => s.milestones)
   const timeLogs = useStore(s => s.timeLogs)
 
-  const projectAnalysis = projects.filter(p => p.status !== 'planning').map(project => {
-    const pTasks = tasks.filter(t => t.projectId === project.id)
-    const logs = timeLogs.filter(t => t.projectId === project.id)
-    const totalHours = logs.reduce((s, t) => s + t.hours, 0)
-    const teamCost = logs.reduce((sum, log) => {
-      const member = staff.find(s => s.id === log.staffId)
-      return sum + (member ? log.hours * member.hourlyRate : 0)
-    }, 0)
-    const pMilestones = milestones.filter(m => m.projectId === project.id)
-    const revenue = pMilestones.filter(m => m.paymentStatus === 'paid').reduce((s, m) => s + m.paymentAmount, 0)
-    const margin = revenue > 0 ? ((revenue - teamCost) / revenue) * 100 : 0
-    return { ...project, totalHours, teamCost, revenue, margin, taskCount: pTasks.length, completedTasks: pTasks.filter(t => t.status === 'done').length }
-  })
+  const [which, setWhich] = useState('all')
+  const [who, setWho] = useState('all')
+  const person = staff.find(s => s.id === who)
+  const picked = projects.find(p => p.id === which)
+  const filtering = which !== 'all' || who !== 'all'
+  const reportable = projects.filter(p => p.status !== 'planning')
 
-  const staffPerformance = staff.filter(s => s.department !== 'Administration').map(s => {
-    const sTasks = tasks.filter(t => t.assigneeId === s.id)
-    const completed = sTasks.filter(t => t.status === 'done')
-    const logs = timeLogs.filter(t => t.staffId === s.id)
-    const hours = logs.reduce((sum, t) => sum + t.hours, 0)
-    const cost = hours * s.hourlyRate
-    const onTimeCount = completed.filter(t => t.completedDate && t.dueDate && t.completedDate <= t.dueDate).length
-    const onTimeRate = completed.length > 0 ? Math.round((onTimeCount / completed.length) * 100) : 0
-    const efficiency = sTasks.reduce((s, t) => s + (t.estimatedHours || 0), 0)
-    const efficiencyRate = efficiency > 0 ? Math.round((hours / efficiency) * 100) : 0
-    const score = Math.round((completed.length * 25 + onTimeRate * 0.4 + (100 - Math.abs(100 - efficiencyRate)) * 0.35) / (sTasks.length || 1) * 10)
-    const money = staffBreakdown(s, { projects, timeLogs, milestones })
-    return { ...s, tasks: sTasks.length, completed: completed.length, hours, cost, onTimeRate, efficiencyRate, score: Math.min(score, 100), revenue: money.revenue, profit: money.profit }
-  }).sort((a, b) => b.score - a.score)
+  // every figure below is worked out from the logs and jobs that match both filters
+  const scopedLogs = timeLogs.filter(l => (which === 'all' || l.projectId === which) && (who === 'all' || l.staffId === who))
+  const scopedTasks = tasks.filter(t => (which === 'all' || t.projectId === which) && (who === 'all' || t.assigneeId === who))
+  // one person's revenue is their share of hours on each project, so the shares are read from all logs
+  const personRows = person ? staffBreakdown(person, { projects, timeLogs, milestones }).rows : []
+
+  const projectAnalysis = reportable.filter(p => which === 'all' || p.id === which)
+    .filter(p => who === 'all' || scopedTasks.some(t => t.projectId === p.id) || scopedLogs.some(l => l.projectId === p.id))
+    .map(project => {
+      const pTasks = scopedTasks.filter(t => t.projectId === project.id)
+      const logs = scopedLogs.filter(t => t.projectId === project.id)
+      const totalHours = round(logs.reduce((s, t) => s + t.hours, 0))
+      const teamCost = logs.reduce((sum, log) => {
+        const member = staff.find(s => s.id === log.staffId)
+        return sum + (member ? log.hours * member.hourlyRate : 0)
+      }, 0)
+      const pMilestones = milestones.filter(m => m.projectId === project.id)
+      const paid = pMilestones.filter(m => m.paymentStatus === 'paid').reduce((s, m) => s + m.paymentAmount, 0)
+      const revenue = person ? personRows.find(r => r.projectId === project.id)?.revenue || 0 : paid
+      const margin = revenue > 0 ? ((revenue - teamCost) / revenue) * 100 : 0
+      return { ...project, totalHours, teamCost, revenue, margin, taskCount: pTasks.length, completedTasks: pTasks.filter(t => t.status === 'done').length }
+    })
+
+  const staffPerformance = staff.filter(s => s.department !== 'Administration')
+    .filter(s => (who === 'all' || s.id === who) && (which === 'all' || scopedTasks.some(t => t.assigneeId === s.id) || scopedLogs.some(l => l.staffId === s.id)))
+    .map(s => {
+      const sTasks = scopedTasks.filter(t => t.assigneeId === s.id)
+      const completed = sTasks.filter(t => t.status === 'done')
+      const logs = scopedLogs.filter(t => t.staffId === s.id)
+      const hours = round(logs.reduce((sum, t) => sum + t.hours, 0))
+      const cost = hours * s.hourlyRate
+      const onTimeCount = completed.filter(t => t.completedDate && t.dueDate && t.completedDate <= t.dueDate).length
+      const onTimeRate = completed.length > 0 ? Math.round((onTimeCount / completed.length) * 100) : 0
+      const efficiency = sTasks.reduce((s, t) => s + (t.estimatedHours || 0), 0)
+      const efficiencyRate = efficiency > 0 ? Math.round((hours / efficiency) * 100) : 0
+      const score = Math.round((completed.length * 25 + onTimeRate * 0.4 + (100 - Math.abs(100 - efficiencyRate)) * 0.35) / (sTasks.length || 1) * 10)
+      const rows = staffBreakdown(s, { projects, timeLogs, milestones }).rows.filter(r => which === 'all' || r.projectId === which)
+      const revenue = rows.reduce((n, r) => n + r.revenue, 0)
+      const profit = rows.reduce((n, r) => n + r.profit, 0)
+      return { ...s, tasks: sTasks.length, completed: completed.length, hours, cost, onTimeRate, efficiencyRate, score: Math.max(0, Math.min(score, 100)), revenue, profit }
+    }).sort((a, b) => b.score - a.score)
 
   const totalRevenue = projectAnalysis.reduce((s, p) => s + p.revenue, 0)
   const totalCost = projectAnalysis.reduce((s, p) => s + p.teamCost, 0)
-  const totalHours = projectAnalysis.reduce((s, p) => s + p.totalHours, 0)
+  const totalHours = round(projectAnalysis.reduce((s, p) => s + p.totalHours, 0))
   const revenueProjects = projectAnalysis.filter(p => p.revenue > 0)
   const avgMargin = revenueProjects.length > 0 ? revenueProjects.reduce((s, p) => s + p.margin, 0) / revenueProjects.length : 0
 
@@ -70,12 +95,45 @@ export default function Reports() {
     )
   }
 
+  const empty = projectAnalysis.length === 0 && staffPerformance.every(s => !s.tasks && !s.hours)
+
+  function download() {
+    const projectName = picked?.name || 'All projects'
+    const staffName = person?.name || 'All staff'
+    const exported = scopedLogs.filter(l => projectAnalysis.some(p => p.id === l.projectId))
+      .sort((a, b) => a.date.localeCompare(b.date) || (a.start || '').localeCompare(b.start || ''))
+    const filename = ['structflow-report', picked && slug(picked.name), person && slug(person.name), todayISO()].filter(Boolean).join('_') + '.csv'
+    downloadCsv(filename, [
+      { title: 'StructFlow report', rows: [['Project', projectName], ['Staff', staffName], ['Generated on', todayISO()]] },
+      { title: 'Summary', head: [person ? 'Revenue share (INR)' : 'Revenue (INR)', 'Staff cost (INR)', 'Average margin %', 'Hours logged'], rows: [[Math.round(totalRevenue), Math.round(totalCost), Math.round(avgMargin), totalHours]] },
+      { title: 'Project cost analysis', head: ['Project', 'Status', 'Contract (INR)', person ? 'Revenue share (INR)' : 'Revenue (INR)', 'Staff cost (INR)', 'Margin %', 'Hours', 'Jobs done', 'Jobs'], rows: projectAnalysis.map(p => [p.name, p.status, p.contractValue, Math.round(p.revenue), Math.round(p.teamCost), p.revenue > 0 ? Math.round(p.margin) : '', p.totalHours, p.completedTasks, p.taskCount]) },
+      { title: 'Staff performance', head: ['Staff', 'Role', 'Jobs', 'Completed', 'On-time %', 'Hours', 'Cost (INR)', 'Revenue (INR)', 'Profit (INR)', 'Score'], rows: staffPerformance.map(s => [s.name, s.role, s.tasks, s.completed, s.onTimeRate, s.hours, Math.round(s.cost), Math.round(s.revenue), Math.round(s.profit), s.score]) },
+      { title: 'Time entries', head: ['Date', 'From', 'To', 'Hours', 'Staff', 'Project', 'Job', 'Note'], rows: exported.map(l => [l.date, l.start || '', l.end || '', l.hours, staff.find(s => s.id === l.staffId)?.name || '', projects.find(p => p.id === l.projectId)?.name || '', tasks.find(t => t.id === l.taskId)?.title || '', l.description || '']) },
+    ])
+    useToast.getState().show({ tone: 'success', title: 'Report downloaded', detail: `${projectName} · ${staffName}` })
+  }
+
   return (
     <div className="flex flex-col h-full">
-      <Header title="Reports" subtitle="Project cost analysis & staff performance" />
+      <Header title="Reports" subtitle="Project cost analysis & staff performance" actions={<Button onClick={download} disabled={empty}><Download size={14} /> Download report</Button>} />
       <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex flex-wrap items-center gap-3">
+          <Select size="sm" className="w-auto min-w-44" value={which} onChange={e => setWhich(e.target.value)}>
+            <option value="all">All Projects</option>
+            {reportable.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </Select>
+          <Select size="sm" className="w-auto min-w-40" value={who} onChange={e => setWho(e.target.value)}>
+            <option value="all">All staff</option>
+            {staff.filter(s => s.department !== 'Administration').map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </Select>
+          {filtering && <button type="button" onClick={() => { setWhich('all'); setWho('all') }} className="text-xs font-semibold text-brand-700 hover:underline">Clear filters</button>}
+          {person && <p className="text-xs text-surface-500" aria-live="polite">Hours, cost, revenue and jobs are {person.name}’s share. Contract is the full project value.</p>}
+        </div>
+        {empty ? (
+          <EmptyState icon={BarChart3} title="Nothing matches these filters" description={`${person?.name || 'No one'} has no jobs or logged hours on ${picked?.name || 'any active or completed project'}.`} action={{ label: 'Clear filters', onClick: () => { setWhich('all'); setWho('all') } }} />
+        ) : (<>
         <div className="grid grid-cols-4 gap-4">
-          <StatCard label="Total Revenue" value={formatCurrency(totalRevenue)} />
+          <StatCard label={person ? 'Revenue share' : 'Total Revenue'} value={formatCurrency(totalRevenue)} />
           <StatCard label="Total Staff Cost" value={formatCurrency(totalCost)} />
           <StatCard label="Avg Profit Margin" value={`${Math.round(avgMargin)}%`} />
           <StatCard label="Total Hours Logged" value={`${totalHours}h`} />
@@ -90,7 +148,7 @@ export default function Reports() {
                   <th className="text-left px-4 py-3">Project</th>
                   <th className="text-left px-4 py-3">Status</th>
                   <th className="text-right px-4 py-3">Contract</th>
-                  <th className="text-right px-4 py-3">Revenue</th>
+                  <th className="text-right px-4 py-3">{person ? 'Revenue share' : 'Revenue'}</th>
                   <th className="text-right px-4 py-3">Staff Cost</th>
                   <th className="text-right px-4 py-3">Margin</th>
                   <th className="text-right px-4 py-3">Hours</th>
@@ -111,7 +169,7 @@ export default function Reports() {
                     <td className="px-4 py-3 text-sm font-mono text-success text-right">{formatCurrency(p.revenue)}</td>
                     <td className="px-4 py-3 text-sm font-mono text-surface-600 text-right">{formatCurrency(p.teamCost)}</td>
                     <td className="px-4 py-3 text-right">
-                      <span className={`text-sm font-mono font-semibold ${p.margin > 50 ? 'text-success' : p.margin > 20 ? 'text-warning' : 'text-danger'}`}>
+                      <span className={`text-sm font-mono font-semibold ${p.revenue <= 0 ? 'text-surface-400' : p.margin > 50 ? 'text-success' : p.margin > 20 ? 'text-warning' : 'text-danger'}`}>
                         {p.revenue > 0 ? `${Math.round(p.margin)}%` : '—'}
                       </span>
                     </td>
@@ -176,6 +234,7 @@ export default function Reports() {
             </table>
           </div>
         </div>
+        </>)}
       </div>
     </div>
   )

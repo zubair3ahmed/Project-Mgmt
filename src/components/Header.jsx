@@ -1,6 +1,6 @@
 import { Bell, CircleHelp, Database, LogOut, Menu, Plus, Search } from 'lucide-react'
 import useQuickAdd from '../store/useQuickAdd'
-import { useAccess } from '../lib/access'
+import { useAccess, isClosed } from '../lib/access'
 import { Button } from './FormField'
 import { confirm } from '../store/useConfirm'
 import useToast from '../store/useToast'
@@ -21,10 +21,12 @@ export default function Header({ title, subtitle, actions }) {
   const logout = useAuth(s => s.logout)
   const setSearchOpen = useSearch(s => s.setOpen)
   const navigate = useNavigate()
-  const { isAdmin, writableProjects } = useAccess()
+  const { isAdmin, writableProjects, myProjects } = useAccess()
   const openProject = useQuickAdd(s => s.openProject)
   const addJob = useQuickAdd(s => s.addJob)
   const noWrite = !isAdmin && writableProjects.length === 0
+  // with no open project allocated there is nowhere to add a job, so the button is left out
+  const noProject = !isAdmin && !myProjects.some(p => !isClosed(p))
   const setMobileNav = useStore(s => s.setMobileNav)
   const mode = useStore(s => s.workspaceMode)
   const setMode = useStore(s => s.setWorkspaceMode)
@@ -70,11 +72,11 @@ export default function Header({ title, subtitle, actions }) {
           <span className="flex-1 text-left truncate max-sm:hidden">Search</span>
           <kbd className="max-sm:hidden px-1.5 py-0.5 rounded-sm border border-surface-300 bg-surface-50 text-xs font-sans text-surface-500 shrink-0">{isMac ? '⌘ K' : 'Ctrl K'}</kbd>
         </button>
-        <span data-tour="create" className="shrink-0" title={noWrite ? 'You have view-only access. Ask your admin for permission to add jobs.' : undefined}>
+        {!noProject && <span data-tour="create" className="shrink-0" title={noWrite ? 'You have view-only access. Ask your admin for permission to add jobs.' : undefined}>
           <Button onClick={() => (isAdmin ? openProject() : addJob())} disabled={noWrite} className="h-9 max-sm:w-9 max-sm:px-0" aria-label={isAdmin ? 'Add project' : 'Add job'}>
             <Plus size={16} /> <span className="max-sm:hidden">{isAdmin ? 'Add project' : 'Add job'}</span>
           </Button>
-        </span>
+        </span>}
       </div>
 
       <div className="flex items-center justify-end gap-2 shrink-0">

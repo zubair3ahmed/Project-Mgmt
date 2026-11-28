@@ -83,6 +83,7 @@ export default function Sidebar() {
       items: [
         { to: '/', icon: LayoutDashboard, label: isAdmin ? 'Dashboard' : 'My Work', end: true },
         { to: '/projects', icon: FolderKanban, label: 'Projects', count: activeProjects },
+        ...(isAdmin ? [{ to: '/milestones', icon: Milestone, label: 'Milestones' }] : []),
         { to: '/jobs', icon: ListTodo, label: isAdmin ? 'Jobs' : 'My Jobs', count: openTasks },
         { to: '/time-log', icon: Clock, label: 'Time Log' },
       ],
@@ -92,7 +93,6 @@ export default function Sidebar() {
       admin: true,
       items: [
         { to: '/staff', icon: Users, label: 'Staff' },
-        { to: '/milestones', icon: Milestone, label: 'Milestones' },
         { to: '/reports', icon: BarChart3, label: 'Reports' },
       ],
     },
