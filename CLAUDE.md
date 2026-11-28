@@ -35,6 +35,9 @@ npm run docs:backend # regenerate docs/openapi.yaml, schema.sql, BACKEND.md from
 
 - **The interface says "job", the code says `task`.** The industry word is job; keep identifiers, API names and storage keys as `task`.
 - **Information order:** Project → Milestones → Jobs. A project's page is a board with one column per milestone.
+- **Hours are time slots** (date, start, end; helpers in `lib/timeSlots.js`). One person's slots may overlap for different jobs
+  (parallel work), each counting its full hours; the same job cannot overlap itself. Staff edit their own calendar; the
+  admin calendar is view only. Every job has a work log. Buttons to add jobs or hours are hidden when no project is allocated.
 - **Progress is milestone achievement** (weightage of completed milestones), drawn with `components/MilestoneProgress.jsx`.
 - **Access is per project and set by the admin:** `write` (add jobs, upload files) or `read` (view only). People see only
   projects they are on. Anyone can update status and log hours on jobs assigned to them. Rules live in `lib/access.js`.

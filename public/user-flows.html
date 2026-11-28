@@ -69,17 +69,17 @@ th{background:#f2f4f7;font-size:12px;color:var(--ink2);border-top:0}
       <tbody>
         <tr><td>Completed project</td><td>Read-only. Can reopen it, and still update payment status</td><td>Read-only record: every milestone and job shown in full</td></tr>
         <tr><td>Home</td><td>Dashboard: projects, open jobs, revenue, completion, needs attention</td><td>My Work: open jobs, due this week, completed, hours</td></tr>
-        <tr><td>Top bar action</td><td>Add project, on every page</td><td>Add job (off if they have no write access)</td></tr>
+        <tr><td>Top bar action</td><td>Add project, on every page</td><td>Add job (off with view-only access; hidden with no open project)</td></tr>
         <tr><td>Projects</td><td>See all, add, edit, set access. Sees contract value</td><td>Only projects they were added to. No contract value</td></tr>
         <tr><td>Project access: Can add jobs</td><td>Granted per person per project</td><td>Add jobs and upload files in that project</td></tr>
         <tr><td>Project access: View only</td><td>Granted per person per project</td><td>View it. Still update and log hours on jobs assigned to them</td></tr>
         <tr><td>Jobs</td><td>All jobs: create, assign anyone, edit, status, delete</td><td>My Jobs shows their own. A project board shows all its jobs. No delete</td></tr>
         <tr><td>Comments and attachments</td><td>Add; edit or remove anyone's</td><td>Add; edit or remove their own</td></tr>
-        <tr><td>Time log</td><td>Everyone's hours per day; log for anyone</td><td>Their own hours per day; log on their own jobs</td></tr>
+        <tr><td>Time log</td><td>Calendar of everyone's time slots (view only), a list by day, and Log hours for anyone</td><td>Their own calendar: add and edit time slots, including parallel jobs. Log hours is hidden without an open job in an allocated project</td></tr>
         <tr><td>Files</td><td>All projects. Upload, delete any</td><td>Their projects. Upload where they have write access; delete their own</td></tr>
         <tr><td>Staff</td><td>Add, edit, deactivate, activate, view profile with revenue and profit</td><td>No page. Can open a short person card from an avatar</td></tr>
         <tr><td>Milestones and payments</td><td>Create, edit, delete, approve, set payment status</td><td>See milestone names and job progress. No amounts or payment status</td></tr>
-        <tr><td>Reports</td><td>Project margin and staff performance</td><td>No access (redirects home)</td></tr>
+        <tr><td>Reports</td><td>Project margin and staff performance, filtered by project or person, with CSV download</td><td>No access (redirects home)</td></tr>
         <tr><td>Settings</td><td>Organization, milestone template, job types, notifications</td><td>Notifications only</td></tr>
         <tr><td>Search (⌘K)</td><td>Projects, jobs, people, files</td><td>Their projects, those projects' jobs and files</td></tr>
       </tbody>
@@ -202,10 +202,18 @@ const FLOWS = [
 {group:'Admin', id:'a-monitor', role:'admin', title:'A8. Daily review', goal:'Answer the three business questions: margin, contribution and what is about to slip.',
  nodes:[
   ['s','s',1,0,'Sign in: Dashboard'],['k','a',1,1,'Read the four numbers and charts'],['q','d',1,2,'What needs a look?'],
-  ['sl','a',0,3,'Needs attention: overdue and due soon'],['mg','a',1,3,'Reports: revenue, cost, margin per project'],['pe','a',2,3,'Reports and Time Log: hours per person per day'],['pj','a',3,3,'Project board: milestones and their jobs'],
+  ['sl','a',0,3,'Needs attention: overdue and due soon'],['mg','a',1,3,'Reports: revenue, cost, margin per project'],['pe','a',2,3,'Time Log and Reports: slots and hours per person'],['pj','a',3,3,'Project board: milestones and their jobs'],
   ['ac1','e',0,4,'Reassign or reprioritise'],['ac2','e',1,4,'Chase invoices on Milestones'],['ac3','e',2,4,'Inform bonus and salary review'],['ac4','e',3,4,'Unblock the milestone that is behind']],
  edges:[['s','k'],['k','q'],['q','sl','Slipping','hv'],['q','mg','Money'],['q','pe','People','hv'],['q','pj','A project','hv'],['sl','ac1'],['mg','ac2'],['pe','ac3'],['pj','ac4']],
  notes:['Project progress is the share of the project whose milestones are achieved.']},
+
+{group:'Admin', id:'a-time', role:'admin', title:'A9. Time slots and report download', goal:'See which job holds each person\'s time, and take the figures away.',
+ nodes:[
+  ['s','s',1,0,'What do you need?'],
+  ['tl','a',0,1,'Time Log: one day, a row per person'],['pn','a',0,2,'Select a name: that person\'s week'],['sl','a',0,3,'Select a slot: job, project, time, note'],['oj','e',0,4,'Open the job if needed'],
+  ['rp','a',2,1,'Reports: all projects and staff'],['fl','a',2,2,'Filter by project, staff, or both'],['dl','a',2,3,'Download report'],['cs','e',2,4,'CSV: summary, projects, staff, time entries']],
+ edges:[['s','tl','Time','hv'],['tl','pn'],['pn','sl'],['sl','oj'],['s','rp','Report','hv'],['rp','fl'],['fl','dl'],['dl','cs']],
+ notes:['The admin calendar is view only. The Log hours button and the list view still let an admin correct entries.','With a staff filter, hours, cost, revenue and jobs are that person\'s share; contract value stays the full project value.']},
 
 {group:'Team member', id:'m-day', role:'member', title:'M1. Work through the day', goal:'See what is next and finish it with as few clicks as possible.',
  nodes:[
@@ -220,22 +228,22 @@ const FLOWS = [
 
 {group:'Team member', id:'m-task', role:'member', title:'M2. Add or update a job', goal:'Members add work only where the admin allows it, and change only what is theirs.',
  nodes:[
-  ['s','s',1,0,'My Jobs: only your own'],['q','d',1,1,'New job, or existing?'],
+  ['s','s',1,0,'My Jobs: your own. Filter by project or status'],['q','d',1,1,'New job, or existing?'],
   ['wa','d',0,2,'Write access on any project?'],['no','x',0,3,'Add job is off, with the reason'],
   ['nw','a',1,3,'Add job: type one line. Only writable projects offered'],['cr','y',1,4,'Assigned to you. Link a milestone if you like'],['done','e',1,5,'Created. Toast with Undo. Admin sees it live'],
   ['op','a',2,2,'Open one of your jobs'],['pw','d',2,3,'Write access on its project?'],['full','a',2,4,'Edit, change status, move milestone, Log hours'],['ro','a',3,3,'View only: change status and Log hours'],
   ['h','e',2,5,'Saved to job history']],
  edges:[['s','q'],['q','wa','New','hv'],['q','op','Existing','hv'],['wa','no','No'],['wa','nw','Yes','hv'],['nw','cr'],['cr','done'],['op','pw'],['pw','full','Yes'],['pw','ro','No'],['full','h'],['ro','h','','vh']],
- notes:['Members cannot delete jobs.','If the project cannot be read from the line, it is flagged Needs review.']},
+ notes:['With no project allocated, New job and Add job are hidden.','Members cannot delete jobs.','If the project cannot be read from the line, it is flagged Needs review.']},
 
 {group:'Team member', id:'m-time', role:'member', title:'M3. Log hours', goal:'Record hours where you are working, and see each day across projects.',
  nodes:[
-  ['s','s',1,0,'Log hours on a job, or on Time Log'],['n','a',1,1,'From a job it is preselected. Otherwise pick project and job'],['fm','a',1,2,'Enter date, hours and a note'],
-  ['v','d',1,3,'Project, job and hours (max 12) set?'],['er','x',0,3,'Message says what is missing'],
-  ['sv','y',1,4,'Saved. Job hours update. Toast with Undo'],['dy','a',1,5,'Time Log: hours per day, split by project'],['q','d',1,6,'Mistake?'],['ed','a',2,6,'Edit the entry, or delete it (confirm, then Undo)'],
+  ['s','s',1,0,'Time Log calendar, or inside a job'],['n','a',1,1,'Calendar: drag a time slot. Job: Log hours in the work log'],['fm','a',1,2,'Check date, From and To, pick the job, add a note'],
+  ['v','d',1,3,'Valid slot (max 12h)?'],['er','x',0,3,'Message says what to fix'],
+  ['sv','y',1,4,'Saved to the calendar and the job work log. Undo offered'],['dy','a',1,5,'Another job in the same hours? Add it in parallel'],['q','d',1,6,'Mistake?'],['ed','a',2,6,'Edit the slot, or delete it (confirm, then Undo)'],
   ['e','e',1,7,'Hours count toward your record and project cost']],
  edges:[['s','n'],['n','fm'],['fm','v'],['v','er','No'],['v','sv','Yes'],['sv','dy'],['dy','q'],['q','ed','Yes'],['q','e','No'],['ed','e','','vh']],
- notes:['A member only ever sees their own entries, and can log only on their own jobs.']},
+ notes:['A member sees only their own calendar, and logs only on their own jobs. A job work log shows every entry on that job.','Different jobs can share a time slot. Each counts its own hours; the page also shows clock time. The same job cannot overlap itself.','Future dates are not allowed. With no project allocated, the Log hours buttons are hidden.']},
 
 {group:'Team member', id:'m-files', role:'member', title:'M4. Projects and files', goal:'See only the projects you are on, and do only what your access allows.',
  nodes:[

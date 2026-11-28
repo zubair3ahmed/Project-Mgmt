@@ -774,7 +774,7 @@ components:
           readOnly: true
     TimeLog:
       type: object
-      required: [staffId, projectId, taskId, date, hours]
+      required: [staffId, projectId, taskId, date, start, end]
       properties:
         id:
           type: string
@@ -788,9 +788,17 @@ components:
         date:
           type: string
           format: date
+          description: "Not in the future."
+        start:
+          type: string
+          description: "Slot start, HH:MM in half-hour steps."
+        end:
+          type: string
+          description: "Slot end, HH:MM, after start."
         hours:
           type: number
-          description: "0.5 to 12 per entry."
+          readOnly: true
+          description: "end minus start. 0.5 to 12 per entry."
         description:
           type: string
     Milestone:

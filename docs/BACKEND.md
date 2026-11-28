@@ -37,6 +37,7 @@ Generated from `src/design-system/backendSpec.js`. Regenerate with `npm run docs
 - Task.completedDate is set when status becomes "done" and cleared when it moves back.
 - Every change to a task's status, assignee, priority or due date inserts a TaskComment with type="system" (the History tab).
 - TimeLog create, update and delete must recompute Task.loggedHours.
+- Time slots of one person may overlap when they belong to different tasks (parallel work). Two entries for the same task may not overlap. Each entry counts its full duration in hours.
 - Milestone payment amount = Project.contractValue x weightage / 100. Total weightage per project should equal 100.
 - Money lives on the milestone only. Tasks never carry an amount; they link to a milestone through Task.milestoneId.
 - When the last task linked to a milestone becomes done, set the milestone to completed. paymentMode=auto then sets paymentStatus=invoiced; manual sets it to ready for an admin to approve. Moving a task back out of done reopens the milestone unless it is already invoiced or paid.
@@ -197,8 +198,10 @@ Hours a person worked on a task. Creating, editing or deleting one must recomput
 | staffId | id -> Staff | yes |  |
 | projectId | id -> Project | yes |  |
 | taskId | id -> Task | yes |  |
-| date | date | yes |  |
-| hours | number | yes | 0.5 to 12 per entry. |
+| date | date | yes | Not in the future. |
+| start | string | yes | Slot start, HH:MM in half-hour steps. |
+| end | string | yes | Slot end, HH:MM, after start. |
+| hours | number |  | read-only. end minus start. 0.5 to 12 per entry. |
 | description | string |  |  |
 
 ### Milestone  `/milestones`

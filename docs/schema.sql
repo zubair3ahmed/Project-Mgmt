@@ -127,7 +127,9 @@ create table time_logs (
   project_id text not null references projects(id) on delete restrict,
   task_id text not null references tasks(id) on delete restrict,
   date date not null,
-  hours numeric(8,2) not null,
+  start text not null,
+  end text not null,
+  hours numeric(8,2),
   description text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

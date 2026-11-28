@@ -10,7 +10,7 @@ import { Button } from './FormField'
 // sidebar step points at the menu button instead. A step with no visible target is skipped.
 const ADMIN_STEPS = [
   { welcome: true, title: 'Welcome to StructFlow', body: 'A two-minute tour of where things live and the shortcuts worth knowing. You can skip it now and replay it any time from your account menu.' },
-  { targets: ['nav', 'menu'], title: 'Everything is in the sidebar', body: 'Workspace has your projects, jobs and time log. Management is admin only: staff, milestones and reports.', place: 'right' },
+  { targets: ['nav', 'menu'], title: 'Everything is in the sidebar', body: 'Workspace has your projects, milestones, jobs and time log. Management has staff and reports.', place: 'right' },
   { targets: ['search'], title: 'Find anything in a keystroke', body: 'Press ⌘K (Ctrl K on Windows) anywhere to search projects, jobs, people and files.', place: 'bottom' },
   { route: '/', targets: ['kpis'], title: 'Your morning numbers', body: 'Active projects, open jobs, revenue and completion. Charts and the Needs attention list sit right below.', place: 'bottom' },
   { route: '/projects', targets: ['create'], title: 'Add a project from anywhere', body: 'This button is always here. Type "Prestige Tech Park Bangalore ₹2.5Cr client Prestige 12 months @Priya" and the fields fill themselves. Open a project to see its milestones and jobs, or use the pencil to edit it.', place: 'bottom' },
@@ -25,7 +25,7 @@ const MEMBER_STEPS = [
   { targets: ['nav', 'menu'], title: 'Where things live', body: 'Projects you have been added to, My Jobs, your Time Log and Files are all one tap away.', place: 'right' },
   { targets: ['search'], title: 'Find anything fast', body: 'Press ⌘K (Ctrl K on Windows) to search your projects, jobs and files.', place: 'bottom' },
   { route: '/jobs', targets: ['create'], title: 'Add a job by typing a line', body: 'Try "Site visit report Prestige Towers due fri 4h". It fills the project, date and estimate for you. You can add jobs to projects where your admin has given you write access.', place: 'bottom' },
-  { route: '/time-log', targets: ['action'], title: 'Log your hours', body: 'See your hours for each day across projects. Log them here, or with the Log hours button on any job.', place: 'bottom' },
+  { route: '/time-log', targets: ['action'], title: 'Log your hours', body: 'Drag across the calendar to log a time slot on a job. Slots can overlap for parallel work. You can also log hours inside any job.', place: 'bottom' },
   { targets: ['account'], title: 'You are set', body: 'Replay this tour or sign out from here whenever you like.', place: 'bottom' },
 ]
 

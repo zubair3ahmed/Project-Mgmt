@@ -13,6 +13,7 @@ import Modal from '../components/Modal'
 import TaskFormModal from '../components/TaskFormModal'
 import TaskComments from '../components/TaskComments'
 import TaskAttachments from '../components/TaskAttachments'
+import WorkLog from '../components/WorkLog'
 import { AttachmentCount } from '../components/Attachments'
 import { FormField, Input, Select, Textarea, Button } from '../components/FormField'
 import useStore from '../store/useStore'
@@ -56,6 +57,7 @@ export default function Tasks() {
 
   const [view, setView] = useState(() => (typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches ? 'list' : 'board'))
   const [filterProject, setFilterProject] = useState('all')
+  const [filterStatus, setFilterStatus] = useState('all')
   const [selectedTask, setSelectedTask] = useState(null)
   const [draggedTask, setDraggedTask] = useState(null)
   const [params, setParams] = useSearchParams()
@@ -66,7 +68,10 @@ export default function Tasks() {
     if (id) { setSelectedTask(id); setParams({}, { replace: true }) }
   }, [params, setParams])
 
-  const filtered = (filterProject === 'all' ? tasks : tasks.filter(t => t.projectId === filterProject))
+  const filtered = tasks.filter(t => (filterProject === 'all' || t.projectId === filterProject) && (filterStatus === 'all' || t.status === filterStatus))
+  // the board keeps only the chosen column when a status is picked
+  const columns = filterStatus === 'all' ? TASK_STATUSES : [filterStatus]
+  const filtering = filterProject !== 'all' || filterStatus !== 'all'
   const task = selectedTask ? tasks.find(t => t.id === selectedTask) : null
 
   function openAdd(presetStatus) {
@@ -106,6 +111,13 @@ export default function Tasks() {
           <option value="all">All Projects</option>
           {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
         </Select>
+        <Select size="sm" className="w-auto min-w-36" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+          <option value="all">All statuses</option>
+          {TASK_STATUSES.map(s => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
+        </Select>
+        {filtering && (
+          <p className="text-xs text-surface-500" aria-live="polite">{filtered.length} of {tasks.length} jobs · <button type="button" onClick={() => { setFilterProject('all'); setFilterStatus('all') }} className="font-semibold text-brand-700 hover:underline">Clear filters</button></p>
+        )}
         <div className="ml-auto flex items-center border border-surface-200 rounded-md overflow-hidden">
           <button onClick={() => setView('board')} className={`h-8 w-8 flex items-center justify-center transition-colors ${view === 'board' ? 'bg-surface-100 text-surface-700' : 'text-surface-400 hover:text-surface-600'}`}><LayoutGrid size={14} /></button>
           <button onClick={() => setView('list')} className={`h-8 w-8 flex items-center justify-center transition-colors ${view === 'list' ? 'bg-surface-100 text-surface-700' : 'text-surface-400 hover:text-surface-600'}`}><List size={14} /></button>
@@ -114,15 +126,21 @@ export default function Tasks() {
 
       <div className="flex-1 overflow-auto p-6">
         {tasks.length === 0 ? (
-          <EmptyState icon={ListTodo} title="No jobs yet"
-            description="Jobs are the units of work your team picks up, each counting toward a milestone. Type one line like “Column schedule Prestige Towers @Amit !high due fri 8h” and the form fills itself."
-            action={{ label: 'New job', icon: Plus, onClick: () => openAdd() }} />
+          !isAdmin && !projects.some(p => !isClosed(p)) ? (
+            <EmptyState icon={ListTodo} title="No project allocated yet" description="Once your admin adds you to a project, your jobs appear here." />
+          ) : (
+            <EmptyState icon={ListTodo} title="No jobs yet"
+              description="Jobs are the units of work your team picks up, each counting toward a milestone. Type one line like “Column schedule Prestige Towers @Amit !high due fri 8h” and the form fills itself."
+              action={isAdmin || writableProjects.length > 0 ? { label: 'New job', icon: Plus, onClick: () => openAdd() } : undefined} />
+          )
+        ) : filtered.length === 0 && view === 'list' ? (
+          <p className="text-sm text-surface-500 text-center py-12">No jobs match these filters.</p>
         ) : view === 'board' ? (
           <div className="flex gap-4 h-full min-w-full w-max">
-            {TASK_STATUSES.map(status => {
+            {columns.map(status => {
               const columnTasks = filtered.filter(t => t.status === status)
               return (
-                <div key={status} className="flex-1 min-w-72 w-72 flex flex-col shrink-0" onDragOver={e => e.preventDefault()} onDrop={e => handleDrop(e, status)}>
+                <div key={status} data-column={status} className={`flex-1 min-w-72 w-72 flex flex-col shrink-0 ${columns.length === 1 ? 'max-w-md' : ''}`} onDragOver={e => e.preventDefault()} onDrop={e => handleDrop(e, status)}>
                   <div className="flex items-center gap-2 px-2 pb-3">
                     <span className={`w-2 h-2 rounded-full ${STATUS_DOT[status]}`} />
                     <span className="text-xs font-semibold text-surface-700 uppercase tracking-wider">{STATUS_LABELS[status]}</span>
@@ -248,7 +266,7 @@ export default function Tasks() {
             readOnly={closedJob(task)}
             canEditDetails={!closedJob(task) && (isAdmin || (task.assigneeId === staffId && canWrite(task.projectId)))}
             canDelete={isAdmin && !closedJob(task)}
-            onLogHours={canLog(task) ? () => { setSelectedTask(null); logHours({ taskId: task.id }) } : undefined}
+            canLog={canLog(task)}
             onEdit={() => openEdit(task)}
             onDelete={() => handleDelete(task.id)}
             onStatusChange={(s) => updateTaskStatus(task.id, s)}
@@ -267,7 +285,8 @@ export default function Tasks() {
   )
 }
 
-export function TaskDetail({ task, projects, staff, canEdit, canEditDetails = canEdit, canDelete, onEdit, onDelete, onStatusChange, onLogHours, readOnly }) {
+export function TaskDetail({ task, projects, staff, canEdit, canEditDetails = canEdit, canDelete, onEdit, onDelete, onStatusChange, canLog, readOnly }) {
+  const [logSignal, setLogSignal] = useState(0)
   const assignee = staff.find(s => s.id === task.assigneeId)
   const reporter = staff.find(s => s.id === task.reporterId)
   const project = projects.find(p => p.id === task.projectId)
@@ -280,7 +299,7 @@ export function TaskDetail({ task, projects, staff, canEdit, canEditDetails = ca
           <p className="text-sm text-surface-600">{task.description}</p>
         </div>
         <div className="flex gap-2 shrink-0">
-          {onLogHours && <Button size="sm" onClick={onLogHours}><Clock size={12} /> Log hours</Button>}
+          {canLog && <Button size="sm" onClick={() => setLogSignal(n => n + 1)}><Clock size={12} /> Log hours</Button>}
           {canEditDetails && <Button variant="secondary" size="sm" onClick={onEdit}><Pencil size={12} /> Edit</Button>}
           {canDelete && <Button variant="danger" size="sm" onClick={onDelete}><Trash2 size={12} /> Delete</Button>}
         </div>
@@ -341,6 +360,10 @@ export function TaskDetail({ task, projects, staff, canEdit, canEditDetails = ca
           <div className="flex gap-2">{task.tags.map(tag => <Tag key={tag}>{tag}</Tag>)}</div>
         </div>
       )}
+
+      <div className="border-t border-surface-200 pt-6">
+        <WorkLog key={task.id} task={task} canLog={canLog} readOnly={readOnly} openSignal={logSignal} />
+      </div>
 
       <div className="border-t border-surface-200 pt-6">
         <TaskAttachments taskId={task.id} readOnly={readOnly} />

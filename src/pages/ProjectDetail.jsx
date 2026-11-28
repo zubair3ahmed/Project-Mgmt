@@ -134,7 +134,7 @@ export default function ProjectDetail() {
             onEdit={() => { setEditJob(openJob); setOpenJobId(null) }}
             onDelete={async () => { if (await deleteJobWithConfirm(openJob.id)) setOpenJobId(null) }}
             onStatusChange={s => useStore.getState().updateTaskStatus(openJob.id, s)}
-            onLogHours={!closed && (isAdmin || isMine(openJob)) ? () => { setOpenJobId(null); useQuickAdd.getState().logHours({ taskId: openJob.id }) } : undefined}
+            canLog={!closed && (isAdmin || isMine(openJob))}
           />
         )}
       </Modal>
