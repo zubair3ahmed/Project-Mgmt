@@ -80,10 +80,12 @@ export default function TimeLog() {
   const move = n => setDate(d => addDays(d, n * (oneDay ? 1 : 7)))
   const people = staff.filter(s => s.status === 'active' && (s.department !== 'Administration' || logs.some(l => l.staffId === s.id && l.date === date)))
 
-  // the admin calendar is for viewing; staff add and edit their own slots on theirs
-  const canAdd = !isAdmin && canLogAny
-  const openEntry = log => (!isAdmin && !closedEntry(log) ? logHours({ entry: log }) : setViewing(log))
-  const addSlot = slot => logHours(slot)
+  // staff add and edit their own slots; an admin can do the same for anyone. New time is only for active people.
+  const person = isAdmin && who !== 'all' ? staff.find(s => s.id === who) : null
+  const canEdit = canLogAny
+  const canAdd = canLogAny && (!person || person.status === 'active')
+  const openEntry = log => (!closedEntry(log) ? logHours({ entry: log }) : setViewing(log))
+  const addSlot = slot => logHours(person ? { ...slot, staffId: person.id } : slot)
 
   // a slot dragged to a new time, day or length is saved at once, with Undo, when the new time is allowed
   function changeSlot(log, next) {
@@ -93,9 +95,10 @@ export default function TimeLog() {
     if (error) { toast({ tone: 'danger', title: 'Slot not changed', detail: error }); return }
     const hours = slotHours(next.start, next.end)
     useStore.getState().updateTimeLog(log.id, { ...next, hours })
+    const owner = isAdmin ? staff.find(s => s.id === log.staffId)?.name : null
     toast({
       title: hours === log.hours ? 'Slot moved' : 'Slot resized',
-      detail: `${dayLabel(next.date, { weekday: 'short', day: 'numeric', month: 'short' })} · ${next.start}–${next.end} · ${hours}h${parallel.length ? ' · in parallel' : ''}`,
+      detail: `${owner ? `${owner} · ` : ''}${dayLabel(next.date, { weekday: 'short', day: 'numeric', month: 'short' })} · ${next.start}–${next.end} · ${hours}h${parallel.length ? ' · in parallel' : ''}`,
       actions: [{ label: 'Undo', onClick: () => useStore.getState().updateTimeLog(log.id, { date: log.date, start: log.start, end: log.end, hours: log.hours }) }],
     })
   }
@@ -159,14 +162,19 @@ export default function TimeLog() {
                 )}
 
                 {teamView ? (
-                  <TeamDayView date={date} people={people} entries={logs} onPerson={setWho} onEntry={setViewing} />
+                  <TeamDayView date={date} people={people} entries={logs} onPerson={setWho} onEntry={openEntry} onSlot={canAdd ? logHours : undefined} onChange={canEdit ? changeSlot : undefined} />
                 ) : (
-                  <TimeCalendar days={days} entries={logs} onSlot={canAdd ? addSlot : undefined} onChange={canAdd ? changeSlot : undefined} onEntry={openEntry} />
+                  <TimeCalendar days={days} entries={logs} onSlot={canAdd ? addSlot : undefined} onChange={canEdit ? changeSlot : undefined} onEntry={openEntry} />
                 )}
                 <p className="text-xs text-surface-500">
-                  {isAdmin
-                    ? teamView ? 'View only. Select a name to see that person’s week, or a slot for its details.' : 'View only. Select a slot for its details.'
-                    : canAdd ? (isNarrow ? 'Tap an empty time to log it, or press and hold, then drag. Press and hold a slot to move it; drag its bottom edge to resize. Use + for a parallel job.' : 'Drag across empty time to log it. Drag a slot to move it, or its top or bottom edge to resize. For a parallel job, use + on a slot or drag in the strip beside it. Esc cancels a drag.') : ''}
+                  {!canAdd ? ''
+                    : teamView
+                      ? isNarrow
+                        ? 'Tap a person’s empty time to log it for them, or press and hold, then drag. Press and hold a slot to move it; drag its side to resize. Select a name to see that person’s week.'
+                        : 'Drag across a person’s empty time to log it for them. Drag a slot to move it, or its left or right edge to resize. For a parallel job, drag in the strip under their slots. Select a name to see their week. Esc cancels a drag.'
+                      : isNarrow
+                        ? 'Tap an empty time to log it, or press and hold, then drag. Press and hold a slot to move it; drag its bottom edge to resize. Use + for a parallel job.'
+                        : 'Drag across empty time to log it. Drag a slot to move it, or its top or bottom edge to resize. For a parallel job, use + on a slot or drag in the strip beside it. Esc cancels a drag.'}
                 </p>
               </>
             ) : logs.length === 0 ? (

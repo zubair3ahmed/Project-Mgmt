@@ -15,6 +15,7 @@ const ADMIN_STEPS = [
   { route: '/', targets: ['kpis'], title: 'Your morning numbers', body: 'Active projects, open jobs, revenue and completion. Charts and the Needs attention list sit right below.', place: 'bottom' },
   { route: '/projects', targets: ['create'], title: 'Add a project from anywhere', body: 'This button is always here. Type "Prestige Tech Park Bangalore ₹2.5Cr client Prestige 12 months @Priya" and the fields fill themselves. Open a project to see its milestones and jobs, or use the pencil to edit it.', place: 'bottom' },
   { route: '/jobs', targets: ['action'], title: 'Jobs work the same way', body: 'Type "Column schedule Prestige Towers @Amit !high due fri 8h". Link it to a milestone. When the last job of a milestone is done, its payment request is raised.', place: 'bottom' },
+  { route: '/time-log', targets: ['action'], title: 'Time across the team', body: 'See which job each person has in every time slot. Drag across a person’s empty time to log it for them, or drag a slot to move or resize it.', place: 'bottom' },
   { route: '/milestones', targets: ['milestones'], title: 'Money lives on milestones', body: 'Milestones carry the money. Open one to see its jobs. When the last one is done, the request goes out automatically or waits here for your approval.', place: 'top' },
   { targets: ['account'], title: 'You are set', body: 'Replay this tour or sign out from here whenever you like.', place: 'bottom' },
 ]

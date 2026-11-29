@@ -75,7 +75,7 @@ th{background:#f2f4f7;font-size:12px;color:var(--ink2);border-top:0}
         <tr><td>Project access: View only</td><td>Granted per person per project</td><td>View it. Still update and log hours on jobs assigned to them</td></tr>
         <tr><td>Jobs</td><td>All jobs: create, assign anyone, edit, status, delete</td><td>My Jobs shows their own. A project board shows all its jobs. No delete</td></tr>
         <tr><td>Comments and attachments</td><td>Add; edit or remove anyone's</td><td>Add; edit or remove their own</td></tr>
-        <tr><td>Time log</td><td>Calendar of everyone's time slots (view only), a list by day, and Log hours for anyone</td><td>Their own calendar: add and edit time slots, including parallel jobs. Log hours is hidden without an open job in an allocated project</td></tr>
+        <tr><td>Time log</td><td>Everyone's calendar: drag to add, move and resize slots for anyone. Also a list by day and Log hours</td><td>Their own calendar: add and edit time slots, including parallel jobs. Log hours is hidden without an open job in an allocated project</td></tr>
         <tr><td>Files</td><td>All projects. Upload, delete any</td><td>Their projects. Upload where they have write access; delete their own</td></tr>
         <tr><td>Staff</td><td>Add, edit, deactivate, activate, view profile with revenue and profit</td><td>No page. Can open a short person card from an avatar</td></tr>
         <tr><td>Milestones and payments</td><td>Create, edit, delete, approve, set payment status</td><td>See milestone names and job progress. No amounts or payment status</td></tr>
@@ -210,10 +210,10 @@ const FLOWS = [
 {group:'Admin', id:'a-time', role:'admin', title:'A9. Time slots and report download', goal:'See which job holds each person\'s time, and take the figures away.',
  nodes:[
   ['s','s',1,0,'What do you need?'],
-  ['tl','a',0,1,'Time Log: one day, a row per person'],['pn','a',0,2,'Select a name: that person\'s week'],['sl','a',0,3,'Select a slot: job, project, time, note'],['oj','e',0,4,'Open the job if needed'],
+  ['tl','a',0,1,'Time Log: one day, a row per person'],['pn','a',0,2,'Select a name: that person\'s week'],['sl','a',0,3,'Drag to add, move or resize. Select to edit'],['oj','e',0,4,'Saved, with Undo'],
   ['rp','a',2,1,'Reports: all projects and staff'],['fl','a',2,2,'Filter by project, staff, or both'],['dl','a',2,3,'Download report'],['cs','e',2,4,'CSV: summary, projects, staff, time entries']],
  edges:[['s','tl','Time','hv'],['tl','pn'],['pn','sl'],['sl','oj'],['s','rp','Report','hv'],['rp','fl'],['fl','dl'],['dl','cs']],
- notes:['The admin calendar is view only. The Log hours button and the list view still let an admin correct entries.','With a staff filter, hours, cost, revenue and jobs are that person\'s share; contract value stays the full project value.']},
+ notes:['On the calendar an admin can drag to log time for anyone, and drag a slot or its edge to move or resize it. The same rules and Undo apply; completed-project slots stay locked.','With a staff filter, hours, cost, revenue and jobs are that person\'s share; contract value stays the full project value.']},
 
 {group:'Team member', id:'m-day', role:'member', title:'M1. Work through the day', goal:'See what is next and finish it with as few clicks as possible.',
  nodes:[
