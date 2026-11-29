@@ -37,7 +37,7 @@ Generated from `src/design-system/backendSpec.js`. Regenerate with `npm run docs
 - Task.completedDate is set when status becomes "done" and cleared when it moves back.
 - Every change to a task's status, assignee, priority or due date inserts a TaskComment with type="system" (the History tab).
 - TimeLog create, update and delete must recompute Task.loggedHours.
-- Time slots of one person may overlap when they belong to different tasks (parallel work). Two entries for the same task may not overlap. Each entry counts its full duration in hours.
+- One person can book only one job in a time slot: two of their time entries may never overlap, for the same task or different tasks. Slots may touch (one ends when the next starts). Reject an overlapping create or update.
 - Milestone payment amount = Project.contractValue x weightage / 100. Total weightage per project should equal 100.
 - Money lives on the milestone only. Tasks never carry an amount; they link to a milestone through Task.milestoneId.
 - When the last task linked to a milestone becomes done, set the milestone to completed. paymentMode=auto then sets paymentStatus=invoiced; manual sets it to ready for an admin to approve. Moving a task back out of done reopens the milestone unless it is already invoiced or paid.
@@ -97,7 +97,7 @@ Companies that commission projects.
 |---|---|---|---|
 | id | id |  | read-only |
 | name | string | yes |  |
-| contact | string | yes |  |
+| contact | string |  |  |
 | email | string |  |  |
 | phone | string |  |  |
 
@@ -120,9 +120,12 @@ A client engagement. Progress is derived from currentStage.
 |---|---|---|---|
 | id | id |  | read-only |
 | name | string | yes |  |
-| clientId | id -> Client | yes |  |
+| clientId | id -> Client |  |  |
 | type | Residential \| Commercial \| Industrial \| Institutional \| Infrastructure | yes |  |
 | location | string | yes |  |
+| country | string | yes | ISO 3166-1 alpha-2. |
+| currency | string | yes | ISO 4217. contractValue and milestone amounts are in this currency. |
+| fxRate | number |  | money. Rupees per 1 unit of currency, booked by the admin. 1 for INR. Cross-project totals use it. |
 | priority | low \| medium \| high \| urgent | yes |  |
 | status | planning \| in-progress \| on-hold \| completed | yes |  |
 | startDate | date |  |  |

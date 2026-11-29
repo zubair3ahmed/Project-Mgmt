@@ -104,14 +104,14 @@ export default function Tasks() {
       />
 
       <div className="px-6 py-3 border-b border-surface-100 bg-surface-0 flex flex-wrap items-center gap-3">
-        <Select size="sm" className="w-auto min-w-40"
+        <Select size="sm" aria-label="Project filter" className="w-auto min-w-40"
           value={filterProject}
           onChange={e => setFilterProject(e.target.value)}
         >
           <option value="all">All Projects</option>
           {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
         </Select>
-        <Select size="sm" className="w-auto min-w-36" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+        <Select size="sm" className="w-auto min-w-36" aria-label="Status filter" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
           <option value="all">All statuses</option>
           {TASK_STATUSES.map(s => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
         </Select>

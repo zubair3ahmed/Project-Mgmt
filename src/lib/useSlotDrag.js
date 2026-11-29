@@ -16,16 +16,17 @@ function scrollParent(el) {
 }
 
 // Pointer handling for the calendar. kind: 'create' (empty time), 'move' (a slot), 'start' or 'end' (an edge).
-// Returns `drag`, the slot to preview while the pointer is down: { kind, date, lane, start, end, log }.
+// Returns `drag`, the slot to preview while the pointer is down: { kind, date, lane, start, end, log, booked }.
+// taken(slot, lane, log) says whether that time already has a job in it.
 // axis 'y' is a calendar with a column per day. axis 'x' is a timeline with a row per person (`lane`),
 // where a drag stays in the row it started in.
-export default function useSlotDrag({ root, axis = 'y', from, to, hourPx, today, onSlot, onChange }) {
+export default function useSlotDrag({ root, axis = 'y', from, to, hourPx, today, onSlot, onChange, taken }) {
   const [drag, setDrag] = useState(null)
   const gesture = useRef(null)
   const swallowClick = useRef(false)
   const lastType = useRef('mouse')
   const latest = useRef({})
-  latest.current = { from, to, hourPx, today, onSlot, onChange }
+  latest.current = { from, to, hourPx, today, onSlot, onChange, taken }
 
   const min = () => Math.max(FIRST, latest.current.from)
   const max = () => Math.min(LAST, latest.current.to)
@@ -42,6 +43,14 @@ export default function useSlotDrag({ root, axis = 'y', from, to, hourPx, today,
 
   const cellAt = minute => clamp(Math.floor(minute / STEP) * STEP, min(), max() - STEP)
   const snap = minute => Math.round(minute / STEP) * STEP
+  const isTaken = (slot, lane, log) => !!latest.current.taken?.({ date: slot.date, start: toTime(slot.start), end: toTime(slot.end) }, lane, log)
+
+  // a click or tap means one hour, or the free half hour when the next job starts right after it
+  function oneSlot(date, start, lane) {
+    const hour = { date, start, end: Math.min(start + 60, max()) }
+    const half = { date, start, end: start + STEP }
+    return isTaken(hour, lane) && !isTaken(half, lane) ? half : hour
+  }
 
   function shape(g) {
     const point = locate(g.x, g.y, g.lane)
@@ -49,7 +58,8 @@ export default function useSlotDrag({ root, axis = 'y', from, to, hourPx, today,
       const cell = cellAt(point.minute)
       const start = Math.min(g.anchor, cell)
       // a press without movement means one hour; a drag covers every half hour it touched
-      const end = g.moved ? Math.max(g.anchor, cell) + STEP : start + 60
+      if (!g.moved) return oneSlot(g.date, g.anchor, g.lane)
+      const end = Math.max(g.anchor, cell) + STEP
       return { date: g.date, start, end: Math.min(end, max(), start + MAX_HOURS * 60) }
     }
     const start = toMin(g.log.start)
@@ -66,7 +76,7 @@ export default function useSlotDrag({ root, axis = 'y', from, to, hourPx, today,
 
   function update(g) {
     g.last = shape(g)
-    setDrag({ kind: g.kind, log: g.log, lane: g.lane, ...g.last })
+    setDrag({ kind: g.kind, log: g.log, lane: g.lane, ...g.last, booked: isTaken(g.last, g.lane, g.log) })
   }
 
   function stop() {
@@ -198,7 +208,8 @@ export default function useSlotDrag({ root, axis = 'y', from, to, hourPx, today,
   function tapped(e, date, lane) {
     if (lastType.current === 'mouse' || !clickAllowed()) return
     const start = cellAt(locate(e.clientX, e.clientY, lane).minute)
-    latest.current.onSlot({ date, start: toTime(start), end: toTime(Math.min(start + 60, max())) }, lane)
+    const slot = oneSlot(date, start, lane)
+    latest.current.onSlot({ date, start: toTime(slot.start), end: toTime(slot.end) }, lane)
   }
 
   return { drag, begin, tapped, clickAllowed }

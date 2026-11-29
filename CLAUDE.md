@@ -29,14 +29,18 @@ npm run docs:backend # regenerate docs/openapi.yaml, schema.sql, BACKEND.md from
   Tasks carry no amount; they link to a milestone. When the last linked task is done the milestone
   completes and its payment request is raised: automatically, or held as "Ready to invoice" for admin
   approval (per-milestone setting). Only an admin creates and approves milestones (six-stage template or custom).
+- **Currencies:** each project has a country, currency and `fxRate` (rupees per unit, typed by the admin; never hard-code
+  rates). Project and milestone amounts show in the project currency; cross-project totals use `toBase` (`lib/money.js`).
+  Flags are SVG (`components/Flag.jsx`), not emoji. Location search (`lib/places.js`) uses Google Places when
+  `GOOGLE_MAPS_API_KEY` is set (dev and Vercel only, never in the committed `dist/`), else a built-in city list.
 - Order of setup: project, then milestones (weightages total 100%), then tasks.
 - Task and project creation use one typed line ("Column schedule Prestige Towers @Amit !high due fri 8h").
   The parser is rule-based (`src/lib/smartTask.js`, `smartProject.js`), not an LLM.
 
 - **The interface says "job", the code says `task`.** The industry word is job; keep identifiers, API names and storage keys as `task`.
 - **Information order:** Project → Milestones → Jobs. A project's page is a board with one column per milestone.
-- **Hours are time slots** (date, start, end; helpers in `lib/timeSlots.js`). One person's slots may overlap for different jobs
-  (parallel work), each counting its full hours; the same job cannot overlap itself. Staff edit their own calendar; an admin can edit
+- **Hours are time slots** (date, start, end; helpers in `lib/timeSlots.js`). **One job per time slot:** a person's slots never
+  overlap, even for different jobs (`checkSlot` / `slotConflicts`; the user replaced the earlier parallel-jobs rule on 29/11/2026). Staff edit their own calendar; an admin can edit
   anyone's, in the one-day team view or a person's week (drag to add, move, resize; `lib/useSlotDrag.js`). Every job has a work log. Buttons to add jobs or hours are hidden when no project is allocated.
 - **Progress is milestone achievement** (weightage of completed milestones), drawn with `components/MilestoneProgress.jsx`.
 - **Access is per project and set by the admin:** `write` (add jobs, upload files) or `read` (view only). People see only
@@ -58,6 +62,8 @@ npm run docs:backend # regenerate docs/openapi.yaml, schema.sql, BACKEND.md from
 
 ## Style
 
+- Form fields use `FormField`: visible label, `*` for required, `optional` for "(optional)", an "e.g." example as the
+  placeholder, "Select …" for empty dropdowns, and `hint` for help that must stay on screen. `group` for button sets.
 - Design tokens in `src/index.css` (Core UI: 4/8 spacing, 1px card borders, brand blue).
 - Every critical action asks for confirmation and ends in a toast with Undo.
 - Keep empty states, mobile layout and keyboard access working when changing a screen.

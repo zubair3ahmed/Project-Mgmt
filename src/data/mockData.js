@@ -102,7 +102,7 @@ export const TIME_LOGS = [
   { id: 'TL010', staffId: 'S003', taskId: 'T011', projectId: 'P003', date: '2026-11-17', start: '10:00', end: '16:00', hours: 6, description: 'Reviewing soil report parameters and recommendations' },
   { id: 'TL011', staffId: 'S001', taskId: 'T004', projectId: 'P001', date: '2026-11-24', start: '09:30', end: '12:30', hours: 3, description: 'Slab design review' },
   { id: 'TL012', staffId: 'S003', taskId: 'T004', projectId: 'P001', date: '2026-11-25', start: '09:00', end: '13:00', hours: 4, description: 'Drop panel detailing' },
-  { id: 'TL013', staffId: 'S003', taskId: 'T006', projectId: 'P001', date: '2026-11-25', start: '11:00', end: '12:30', hours: 1.5, description: 'Column loads, alongside the slab detailing' },
+  { id: 'TL013', staffId: 'S003', taskId: 'T006', projectId: 'P001', date: '2026-11-25', start: '14:00', end: '15:30', hours: 1.5, description: 'Column loads, after the slab detailing' },
   { id: 'TL014', staffId: 'S007', taskId: 'T007', projectId: 'P002', date: '2026-11-26', start: '10:00', end: '15:00', hours: 5, description: 'Connection calculations' },
 ]
 

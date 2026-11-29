@@ -1,4 +1,5 @@
 import MilestoneProgress from '../components/MilestoneProgress'
+import { formatMoney, currencyOf, toBase } from '../lib/money'
 import EmptyState from '../components/EmptyState'
 import { Rocket } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -12,7 +13,6 @@ import useStore from '../store/useStore'
 import useAuth from '../store/useAuth'
 import MemberDashboard from './MemberDashboard'
 
-const formatCurrency = n => (n >= 1000000 ? `₹${(n / 1000000).toFixed(1)}M` : n >= 1000 ? `₹${Math.round(n / 1000)}K` : `₹${Math.round(n)}`)
 
 const STATUS_SERIES = [
   { key: 'backlog', label: 'Backlog', color: '#d0d5dd' },
@@ -51,8 +51,10 @@ function AdminDashboard() {
   const doneCount = tasks.filter(t => t.status === 'done').length
   const open = tasks.filter(t => t.status !== 'done')
   const overdue = open.filter(t => t.dueDate && dayDiff(t.dueDate) < 0)
-  const collected = milestones.filter(m => m.paymentStatus === 'paid').reduce((s, m) => s + m.paymentAmount, 0)
-  const pending = milestones.filter(m => m.paymentStatus === 'pending').reduce((s, m) => s + m.paymentAmount, 0)
+  // projects can be priced in different currencies, so totals are in rupees
+  const inBase = status => milestones.filter(m => m.paymentStatus === status).reduce((s, m) => s + toBase(m.paymentAmount, projects.find(p => p.id === m.projectId)), 0)
+  const collected = inBase('paid')
+  const pending = inBase('pending')
   const donePct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0
 
   const statusData = STATUS_SERIES.map(s => ({ ...s, value: tasks.filter(t => t.status === s.key).length }))
@@ -94,7 +96,7 @@ function AdminDashboard() {
           <div data-tour="kpis" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard label="Active projects" value={<AnimatedNumber value={activeProjects.length} />} sub={`${projects.length} total`} />
             <StatCard label="Open jobs" value={<AnimatedNumber value={open.length} />} sub={overdue.length ? `${overdue.length} overdue` : 'None overdue'} />
-            <StatCard label="Revenue collected" value={<AnimatedNumber value={collected} format={formatCurrency} />} sub={`${formatCurrency(pending)} pending`} />
+            <StatCard label="Revenue collected" value={<AnimatedNumber value={collected} format={formatMoney} />} sub={`${formatMoney(pending)} pending`} />
             <StatCard label="Jobs completed" value={<AnimatedNumber value={donePct} format={n => `${Math.round(n)}%`} />} sub={`${doneCount} of ${tasks.length}`} />
           </div>
 
@@ -160,7 +162,7 @@ function AdminDashboard() {
                       <p className="text-sm font-medium text-surface-900 truncate">{m.name}</p>
                       <p className="text-xs text-surface-500">{projects.find(p => p.id === m.projectId)?.name} · {new Date(m.dueDate + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p>
                     </div>
-                    <span className="text-sm font-semibold text-surface-900 font-mono shrink-0">{formatCurrency(m.paymentAmount)}</span>
+                    <span className="text-sm font-semibold text-surface-900 font-mono shrink-0">{formatMoney(m.paymentAmount, currencyOf(projects.find(p => p.id === m.projectId)))}</span>
                   </li>
                 ))}
               </ul>

@@ -37,13 +37,13 @@ export default function Settings() {
           <section>
             <h2 className="text-sm font-semibold text-surface-900 mb-3">Organization</h2>
             <div className="bg-surface-0 border border-surface-300 rounded-lg shadow-sm p-6 space-y-4">
-              <FormField label="Company Name">
-                <Input value={org.company} onChange={e => setOrg(o => ({ ...o, company: e.target.value }))} />
+              <FormField label="Company name">
+                <Input placeholder="e.g. StructFlow Consultants" value={org.company} onChange={e => setOrg(o => ({ ...o, company: e.target.value }))} />
               </FormField>
               <FormField label="Industry">
-                <Input value={org.industry} onChange={e => setOrg(o => ({ ...o, industry: e.target.value }))} />
+                <Input placeholder="e.g. Structural engineering" value={org.industry} onChange={e => setOrg(o => ({ ...o, industry: e.target.value }))} />
               </FormField>
-              <FormField label="Default Currency">
+              <FormField label="Default currency">
                 <Select value={org.currency} onChange={e => setOrg(o => ({ ...o, currency: e.target.value }))}>
                   <option value="INR">₹ INR (Indian Rupee)</option>
                   <option value="USD">$ USD (US Dollar)</option>

@@ -18,16 +18,11 @@ import useToast from '../store/useToast'
 import useQuickAdd from '../store/useQuickAdd'
 import { confirm } from '../store/useConfirm'
 import { useAccess, accessLevel, isClosed, ACCESS_LEVELS } from '../lib/access'
-import { milestoneProgress, inr } from '../lib/payments'
+import { milestoneProgress } from '../lib/payments'
+import { formatMoney, fullMoney, currencyOf, BASE } from '../lib/money'
 import { deleteJobWithConfirm } from '../lib/deleteJob'
 
 const PAY_LABEL = { pending: 'Not yet earned', ready: 'Ready to invoice', invoiced: 'Invoiced', paid: 'Paid' }
-
-function formatCurrency(n) {
-  if (n >= 100000) return `₹${(n / 100000).toFixed(1)}L`
-  if (n >= 1000) return `₹${(n / 1000).toFixed(0)}K`
-  return `₹${n}`
-}
 
 export default function ProjectDetail() {
   const { id } = useParams()
@@ -79,10 +74,10 @@ export default function ProjectDetail() {
   const facts = [
     ['Status', <StatusBadge status={project.status} />],
     ['Priority', <PriorityBadge priority={project.priority} />],
-    ['Client', <span className="font-medium">{client?.name}</span>],
+    ['Client', client ? <span className="font-medium">{client.name}</span> : <span className="text-surface-400">Not added</span>],
     ['Manager', manager && <span className="flex items-center gap-2"><Avatar name={manager.name} size="sm" />{manager.name}</span>],
     ['Timeline', `${project.startDate} → ${project.endDate}`],
-    isAdmin && ['Contract value', <span className="font-mono font-semibold">{formatCurrency(project.contractValue)}</span>],
+    isAdmin && ['Contract value', <span className="font-mono font-semibold">{formatMoney(project.contractValue, currencyOf(project))}{currencyOf(project) !== BASE && <span className="block text-xs font-normal text-surface-500">1 {currencyOf(project)} = ₹{project.fxRate}</span>}</span>],
   ].filter(Boolean)
 
   return (
@@ -247,7 +242,7 @@ function Board({ project, milestones, jobs, write, isAdmin, closed, onReopen, is
                     <div className="flex items-center gap-2"><StatusBadge status={m.status} /><span className="text-xs text-surface-500">Due {m.dueDate}</span></div>
                     <ProgressBar value={achieved ? 100 : pr.pct} />
                     <p className="text-xs text-surface-500">{achieved ? 'Milestone achieved' : `${pr.done} of ${pr.total} jobs done`}</p>
-                    {isAdmin && <p className="text-xs text-surface-500"><span className="font-mono font-semibold text-surface-700">{inr(m.paymentAmount)}</span> · {PAY_LABEL[m.paymentStatus] || m.paymentStatus}</p>}
+                    {isAdmin && <p className="text-xs text-surface-500"><span className="font-mono font-semibold text-surface-700">{fullMoney(m.paymentAmount, currencyOf(project))}</span> · {PAY_LABEL[m.paymentStatus] || m.paymentStatus}</p>}
                   </>
                 ) : <p className="text-xs text-surface-500">{closed ? 'Not linked to a milestone.' : 'Jobs not yet linked. Drag one onto a milestone.'}</p>}
               </header>
@@ -363,7 +358,7 @@ function TeamTab({ project, manager, members, isAdmin, onEdit }) {
         {members.map(p => {
           const level = project.access?.[p.id] || 'write'
           return row(p, isAdmin ? (
-            <Select size="sm" className="w-40" value={level} onChange={e => setLevel(p, e.target.value)}>
+            <Select size="sm" className="w-40" aria-label={`Access for ${p.name}`} value={level} onChange={e => setLevel(p, e.target.value)}>
               {ACCESS_LEVELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </Select>
           ) : <span className="text-xs text-surface-500">{ACCESS_LEVELS.find(a => a[0] === level)[1]}</span>)

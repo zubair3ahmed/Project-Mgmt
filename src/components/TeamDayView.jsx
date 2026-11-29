@@ -5,16 +5,14 @@ import Avatar from './Avatar'
 import useStore from '../store/useStore'
 import { isClosed } from '../lib/access'
 import useSlotDrag from '../lib/useSlotDrag'
-import { toMin, toTime, layoutLanes, totalHours, clockHours, slotLabel, projectColor, todayISO, round } from '../lib/timeSlots'
+import { toMin, toTime, totalHours, slotLabel, projectColor, todayISO, round } from '../lib/timeSlots'
 
 const HOUR_PX = 72
 const LANE_PX = 40
-// a free strip under each person's slots, so a parallel job can always be dragged next to a filled one
-const GUTTER = 14
 
 // Admin view of one day: a row per person, showing which job holds each time slot.
 // onSlot adds for the person whose row was clicked or dragged; onChange saves a moved or resized slot.
-export default function TeamDayView({ date, people, entries, onPerson, onEntry, onSlot, onChange }) {
+export default function TeamDayView({ date, people, entries, onPerson, onEntry, onSlot, onChange, taken }) {
   const root = useRef(null)
   const today = todayISO()
   const open = !!onSlot && date <= today
@@ -28,7 +26,7 @@ export default function TeamDayView({ date, people, entries, onPerson, onEntry, 
   const width = x(to)
 
   const { drag, begin, tapped, clickAllowed } = useSlotDrag({
-    root, axis: 'x', from, to, hourPx: HOUR_PX, today, onChange,
+    root, axis: 'x', from, to, hourPx: HOUR_PX, today, onChange, taken,
     onSlot: (slot, staffId) => onSlot({ ...slot, staffId }),
   })
 
@@ -43,10 +41,7 @@ export default function TeamDayView({ date, people, entries, onPerson, onEntry, 
         </div>
         {people.map(person => {
           const mine = day.filter(l => l.staffId === person.id)
-          const placed = layoutLanes(mine)
-          const lanes = Math.max(1, ...placed.map(p => p.lanes))
           const total = totalHours(mine)
-          const clock = clockHours(mine)
           const preview = drag?.lane === person.id ? drag : null
           return (
             <div key={person.id} data-person={person.id} className="flex border-b border-surface-200 last:border-b-0">
@@ -54,26 +49,26 @@ export default function TeamDayView({ date, people, entries, onPerson, onEntry, 
                 <span className="max-sm:hidden"><Avatar name={person.name} size="sm" /></span>
                 <button type="button" onClick={() => onPerson(person.id)} className="min-w-0 text-left group" title={`See ${person.name}’s week`}>
                   <span className="block text-sm font-medium text-surface-800 truncate group-hover:text-brand-700 group-hover:underline">{person.name}</span>
-                  <span className="block text-2xs text-surface-500 truncate">{total ? `${total}h logged${clock < total ? ` · ${clock}h clock` : ''}` : 'Nothing logged'}</span>
+                  <span className="block text-2xs text-surface-500 truncate">{total ? `${total}h logged` : 'Nothing logged'}</span>
                 </button>
               </div>
               <div
                 data-day={date}
                 data-lane={person.id}
                 className={clsx('relative shrink-0', open && 'cursor-crosshair')}
-                style={{ width, height: lanes * LANE_PX + 8 + (open ? GUTTER : 0) }}
+                style={{ width, height: LANE_PX + 8 }}
                 onPointerDown={e => { if (open && e.target === e.currentTarget) begin(e, { kind: 'create', date, lane: person.id }) }}
                 onClick={e => { if (open && e.target === e.currentTarget) tapped(e, date, person.id) }}
               >
                 {hours.map(h => <div key={h} className="absolute inset-y-0 border-l border-surface-200 pointer-events-none" style={{ left: x(h) }} />)}
-                {placed.map(({ log, lane }) => {
+                {mine.filter(l => l.start).map(log => {
                   const job = tasks.find(t => t.id === log.taskId)
                   const project = projects.find(p => p.id === log.projectId)
                   const color = projectColor(projects, log.projectId)
                   const editable = !!onChange && !isClosed(project)
                   const grab = kind => e => { e.stopPropagation(); begin(e, { kind, date, lane: person.id, log }) }
                   return (
-                    <div key={log.id} className={clsx('absolute group', drag?.log?.id === log.id && 'opacity-40')} style={{ left: x(toMin(log.start)) + 1, width: x(toMin(log.end)) - x(toMin(log.start)) - 2, top: 4 + lane * LANE_PX, height: LANE_PX - 4 }}>
+                    <div key={log.id} className={clsx('absolute group', drag?.log?.id === log.id && 'opacity-40')} style={{ left: x(toMin(log.start)) + 1, width: x(toMin(log.end)) - x(toMin(log.start)) - 2, top: 4, height: LANE_PX }}>
                       <button type="button" data-entry={log.id}
                         onPointerDown={editable ? grab('move') : undefined}
                         onClick={() => { if (clickAllowed()) onEntry(log) }}
@@ -95,9 +90,9 @@ export default function TeamDayView({ date, people, entries, onPerson, onEntry, 
                   )
                 })}
                 {preview && (
-                  <div data-preview className="absolute inset-y-1 z-10 flex items-center rounded-md border-2 border-brand-600 bg-brand-100/80 shadow-md pointer-events-none px-1.5 whitespace-nowrap text-2xs font-mono font-semibold text-brand-800" style={{ left: x(preview.start), minWidth: x(preview.end) - x(preview.start), width: x(preview.end) - x(preview.start) }}>
+                  <div data-preview className={clsx('absolute inset-y-1 z-10 flex items-center rounded-md border-2 shadow-md pointer-events-none px-1.5 whitespace-nowrap text-2xs font-mono font-semibold', preview.booked ? 'border-danger bg-red-50/90 text-danger' : 'border-brand-600 bg-brand-100/80 text-brand-800')} style={{ left: x(preview.start), minWidth: x(preview.end) - x(preview.start), width: x(preview.end) - x(preview.start) }}>
                     {toTime(preview.start)}–{toTime(preview.end)}
-                    {preview.end - preview.start >= 120 && <span className="ml-1 font-normal">· {round((preview.end - preview.start) / 60)}h</span>}
+                    {preview.booked ? <span className="ml-1">· Booked</span> : preview.end - preview.start >= 120 && <span className="ml-1 font-normal">· {round((preview.end - preview.start) / 60)}h</span>}
                   </div>
                 )}
               </div>

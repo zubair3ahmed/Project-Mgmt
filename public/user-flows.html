@@ -75,7 +75,7 @@ th{background:#f2f4f7;font-size:12px;color:var(--ink2);border-top:0}
         <tr><td>Project access: View only</td><td>Granted per person per project</td><td>View it. Still update and log hours on jobs assigned to them</td></tr>
         <tr><td>Jobs</td><td>All jobs: create, assign anyone, edit, status, delete</td><td>My Jobs shows their own. A project board shows all its jobs. No delete</td></tr>
         <tr><td>Comments and attachments</td><td>Add; edit or remove anyone's</td><td>Add; edit or remove their own</td></tr>
-        <tr><td>Time log</td><td>Everyone's calendar: drag to add, move and resize slots for anyone. Also a list by day and Log hours</td><td>Their own calendar: add and edit time slots, including parallel jobs. Log hours is hidden without an open job in an allocated project</td></tr>
+        <tr><td>Time log</td><td>Everyone's calendar: drag to add, move and resize slots for anyone. Also a list by day and Log hours</td><td>Their own calendar: add and edit time slots, one job per time slot. Log hours is hidden without an open job in an allocated project</td></tr>
         <tr><td>Files</td><td>All projects. Upload, delete any</td><td>Their projects. Upload where they have write access; delete their own</td></tr>
         <tr><td>Staff</td><td>Add, edit, deactivate, activate, view profile with revenue and profit</td><td>No page. Can open a short person card from an avatar</td></tr>
         <tr><td>Milestones and payments</td><td>Create, edit, delete, approve, set payment status</td><td>See milestone names and job progress. No amounts or payment status</td></tr>
@@ -140,13 +140,13 @@ const FLOWS = [
  nodes:[
   ['s','s',1,0,'Top bar: Add project (on every page)'],['ty','a',1,1,'Type e.g. "Prestige Tech Park Bangalore ₹2.5Cr client Prestige 12 months @Priya"'],
   ['pa','y',1,2,'Fills client, type, city, value, duration, manager. Tags each Auto'],
-  ['cl','d',1,3,'Client clear?'],['nc','a',2,3,'Needs review: pick a client or add a new one'],
+  ['cl','d',1,3,'Client clear?'],['nc','a',2,3,'Pick one, add a new one, or leave it blank'],
   ['ed','a',1,4,'Review fields. Set each person: Can add jobs or View only'],['sub','a',1,5,'Press Create Project'],
   ['rq','d',1,6,'Required fields complete?'],['re','x',0,6,'Errors shown on the fields'],
   ['mv','d',1,7,'Value read from text?'],['cf','a',2,7,'Check "₹2,50,00,000. Is that right?"'],['em','a',3,7,'Edit amount'],
   ['cr','y',1,8,'Project created under To Do, with stage milestones if ticked'],['e','e',1,9,'Toast with Undo. Its team sees it live']],
  edges:[['s','ty'],['ty','pa'],['pa','cl'],['cl','nc','No'],['cl','ed','Yes'],['nc','ed','','vh'],['ed','sub'],['sub','rq'],['rq','re','No'],['rq','mv','Yes'],['mv','cf','Yes'],['cf','em','Edit'],['mv','cr','No'],['cf','cr','Yes, create','vh'],['em','sub','Fix and resubmit','T'],['cr','e']],
- notes:['The reader is rule-based, not a language model.','Only people added to the project can see it.']},
+ notes:['The reader is rule-based, not a language model.','Only people added to the project can see it.','Country sets the currency; location is picked from suggestions or added as typed. A non-rupee project needs an exchange rate, which reports use to total in rupees. Client is optional.']},
 
 {group:'Admin', id:'a-edit', role:'admin', title:'A3. Edit a project and manage access', goal:'Change a project after it is created, and decide who can do what inside it.',
  nodes:[
@@ -239,11 +239,11 @@ const FLOWS = [
 {group:'Team member', id:'m-time', role:'member', title:'M3. Log hours', goal:'Record hours where you are working, and see each day across projects.',
  nodes:[
   ['s','s',1,0,'Time Log calendar, or inside a job'],['n','a',1,1,'Calendar: drag across a time slot. Job: Log hours in the work log'],['fm','a',1,2,'Check date, From and To, pick the job, add a note'],
-  ['v','d',1,3,'Valid slot (max 12h)?'],['er','x',0,3,'Message says what to fix'],
-  ['sv','y',1,4,'Saved to the calendar and the job work log. Undo offered'],['dy','a',1,5,'Another job in the same hours? Add it in parallel'],['q','d',1,6,'Mistake?'],['ed','a',2,6,'Edit the slot, or delete it (confirm, then Undo)'],
+  ['v','d',1,3,'Free time, up to 12h?'],['er','x',0,3,'Error says why, e.g. already booked'],
+  ['sv','y',1,4,'Saved to the calendar and the job work log. Undo offered'],['dy','a',1,5,'Drag to move or resize it'],['q','d',1,6,'Mistake?'],['ed','a',2,6,'Edit the slot, or delete it (confirm, then Undo)'],
   ['e','e',1,7,'Hours count toward your record and project cost']],
  edges:[['s','n'],['n','fm'],['fm','v'],['v','er','No'],['v','sv','Yes'],['sv','dy'],['dy','q'],['q','ed','Yes'],['q','e','No'],['ed','e','','vh']],
- notes:['A member sees only their own calendar, and logs only on their own jobs. A job work log shows every entry on that job.','Different jobs can share a time slot. Each counts its own hours; the page also shows clock time. The same job cannot overlap itself.','Like calendar meetings, a slot can be dragged to another time or day, or resized by its edges. On a phone, press and hold first.','Future dates are not allowed. With no project allocated, the Log hours buttons are hidden.']},
+ notes:['A member sees only their own calendar, and logs only on their own jobs. A job work log shows every entry on that job.','Only one job can be booked in a time slot. Booking, moving or resizing onto booked time shows an error naming the job. 17:00–19:00 and 19:00–20:00 do not clash.','Like calendar meetings, a slot can be dragged to another time or day, or resized by its edges. On a phone, press and hold first.','Future dates are not allowed. With no project allocated, the Log hours buttons are hidden.']},
 
 {group:'Team member', id:'m-files', role:'member', title:'M4. Projects and files', goal:'See only the projects you are on, and do only what your access allows.',
  nodes:[

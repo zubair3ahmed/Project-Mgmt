@@ -14,7 +14,8 @@ import useQuickAdd from '../store/useQuickAdd'
 import useToast from '../store/useToast'
 import { useAccess, useCanLogHours, isClosed } from '../lib/access'
 import { deleteTimeLogWithConfirm } from '../lib/deleteTimeLog'
-import { addDays, weekOf, todayISO, dayLabel, totalHours, clockHours, slotLabel, projectColor, round, toMin, checkSlot, slotHours } from '../lib/timeSlots'
+import { notifyBooked } from '../lib/notifyBooked'
+import { addDays, weekOf, todayISO, dayLabel, totalHours, slotLabel, projectColor, round, toMin, checkSlot, slotConflicts, slotHours } from '../lib/timeSlots'
 
 const narrow = () => window.matchMedia('(max-width: 767px)')
 
@@ -72,7 +73,6 @@ export default function TimeLog() {
   const days = oneDay ? [date] : weekOf(date)
   const inRange = logs.filter(l => days.includes(l.date))
   const total = totalHours(inRange)
-  const clock = clockHours(inRange)
   const latest = logs.map(l => l.date).filter(d => d <= todayISO()).sort().at(-1)
   const range = oneDay
     ? dayLabel(date, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })
@@ -85,28 +85,41 @@ export default function TimeLog() {
   const canEdit = canLogAny
   const canAdd = canLogAny && (!person || person.status === 'active')
   const openEntry = log => (!closedEntry(log) ? logHours({ entry: log }) : setViewing(log))
-  const addSlot = slot => logHours(person ? { ...slot, staffId: person.id } : slot)
+  // whose time it is: the slot's owner, the row dragged on, the person picked, or yourself
+  const bookings = (slot, rowId, log) => slotConflicts({ ...slot, staffId: log?.staffId || rowId || person?.id || staffId }, allLogs, log?.id)
+  const taken = (slot, rowId, log) => bookings(slot, rowId, log).length > 0
+  function addSlot(slot) {
+    const booked = slot.start ? bookings(slot, slot.staffId) : []
+    if (booked.length) { notifyBooked(booked); return }
+    logHours(person ? { ...slot, staffId: person.id } : slot)
+  }
 
   // a slot dragged to a new time, day or length is saved at once, with Undo, when the new time is allowed
   function changeSlot(log, next) {
     const moved = { ...log, ...next }
-    const { error, parallel } = checkSlot(moved, allLogs, log.id)
+    const { error, conflicts } = checkSlot(moved, allLogs, log.id)
     const toast = useToast.getState().show
+    if (conflicts.length) { notifyBooked(conflicts); return }
     if (error) { toast({ tone: 'danger', title: 'Slot not changed', detail: error }); return }
     const hours = slotHours(next.start, next.end)
     useStore.getState().updateTimeLog(log.id, { ...next, hours })
     const owner = isAdmin ? staff.find(s => s.id === log.staffId)?.name : null
     toast({
       title: hours === log.hours ? 'Slot moved' : 'Slot resized',
-      detail: `${owner ? `${owner} · ` : ''}${dayLabel(next.date, { weekday: 'short', day: 'numeric', month: 'short' })} · ${next.start}–${next.end} · ${hours}h${parallel.length ? ' · in parallel' : ''}`,
-      actions: [{ label: 'Undo', onClick: () => useStore.getState().updateTimeLog(log.id, { date: log.date, start: log.start, end: log.end, hours: log.hours }) }],
+      detail: `${owner ? `${owner} · ` : ''}${dayLabel(next.date, { weekday: 'short', day: 'numeric', month: 'short' })} · ${next.start}–${next.end} · ${hours}h`,
+      actions: [{ label: 'Undo', onClick: () => {
+        // the old time may have been booked since
+        const since = slotConflicts(log, useStore.getState().timeLogs, log.id)
+        if (since.length) { notifyBooked(since, 'Could not undo'); return }
+        useStore.getState().updateTimeLog(log.id, { date: log.date, start: log.start, end: log.end, hours: log.hours })
+      } }],
     })
   }
 
   const listDays = [...new Set(logs.map(l => l.date))].sort((a, b) => b.localeCompare(a)).map(d => {
     const entries = logs.filter(l => l.date === d).sort((a, b) => toMin(a.start || '00:00') - toMin(b.start || '00:00'))
     const byProject = [...new Set(entries.map(l => l.projectId))].map(id => ({ id, hours: totalHours(entries.filter(l => l.projectId === id)) }))
-    return { date: d, entries, byProject, total: totalHours(entries), clock: clockHours(entries) }
+    return { date: d, entries, byProject, total: totalHours(entries) }
   })
   const chart = listDays.slice(0, 10).reverse()
   const peak = Math.max(1, ...chart.map(d => d.total))
@@ -132,12 +145,12 @@ export default function TimeLog() {
             <div className="flex flex-wrap items-center gap-3">
               <Segmented label="View" value={view} onChange={setView} options={[['calendar', 'Calendar', CalendarDays], ['list', 'List', List]]} />
               {isAdmin && (
-                <Select size="sm" className="w-auto min-w-40" value={who} onChange={e => setWho(e.target.value)}>
+                <Select size="sm" aria-label="Staff filter" className="w-auto min-w-40" value={who} onChange={e => setWho(e.target.value)}>
                   <option value="all">All staff</option>
                   {staff.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </Select>
               )}
-              <Select size="sm" className="w-auto min-w-44" value={which} onChange={e => setWhich(e.target.value)}>
+              <Select size="sm" aria-label="Project filter" className="w-auto min-w-44" value={which} onChange={e => setWhich(e.target.value)}>
                 <option value="all">All Projects</option>
                 {usedProjects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
               </Select>
@@ -154,7 +167,7 @@ export default function TimeLog() {
                   </div>
                   <h2 className="text-sm font-semibold text-surface-900" aria-live="polite">{range}</h2>
                   {!teamView && !isNarrow && <Segmented label="Calendar range" value={span} onChange={setSpan} options={[['day', 'Day'], ['week', 'Week']]} />}
-                  <p className="md:ml-auto text-sm text-surface-500"><b className="text-surface-900 font-mono">{total}h</b> logged{clock < total && <> · <b className="text-surface-900 font-mono">{clock}h</b> clock time, {round(total - clock)}h in parallel</>}</p>
+                  <p className="md:ml-auto text-sm text-surface-500"><b className="text-surface-900 font-mono">{total}h</b> logged</p>
                 </div>
 
                 {inRange.length === 0 && latest && !days.includes(latest) && (
@@ -162,19 +175,19 @@ export default function TimeLog() {
                 )}
 
                 {teamView ? (
-                  <TeamDayView date={date} people={people} entries={logs} onPerson={setWho} onEntry={openEntry} onSlot={canAdd ? logHours : undefined} onChange={canEdit ? changeSlot : undefined} />
+                  <TeamDayView date={date} people={people} entries={logs} onPerson={setWho} onEntry={openEntry} onSlot={canAdd ? addSlot : undefined} onChange={canEdit ? changeSlot : undefined} taken={taken} />
                 ) : (
-                  <TimeCalendar days={days} entries={logs} onSlot={canAdd ? addSlot : undefined} onChange={canEdit ? changeSlot : undefined} onEntry={openEntry} />
+                  <TimeCalendar days={days} entries={logs} onSlot={canAdd ? addSlot : undefined} onChange={canEdit ? changeSlot : undefined} onEntry={openEntry} taken={taken} />
                 )}
                 <p className="text-xs text-surface-500">
                   {!canAdd ? ''
                     : teamView
                       ? isNarrow
-                        ? 'Tap a person’s empty time to log it for them, or press and hold, then drag. Press and hold a slot to move it; drag its side to resize. Select a name to see that person’s week.'
-                        : 'Drag across a person’s empty time to log it for them. Drag a slot to move it, or its left or right edge to resize. For a parallel job, drag in the strip under their slots. Select a name to see their week. Esc cancels a drag.'
+                        ? 'Tap a person’s empty time to log it for them, or press and hold, then drag. Press and hold a slot to move it; drag its side to resize. One job per time slot. Select a name to see that person’s week.'
+                        : 'Drag across a person’s empty time to log it for them. Drag a slot to move it, or its left or right edge to resize. One job per time slot. Select a name to see their week. Esc cancels a drag.'
                       : isNarrow
-                        ? 'Tap an empty time to log it, or press and hold, then drag. Press and hold a slot to move it; drag its bottom edge to resize. Use + for a parallel job.'
-                        : 'Drag across empty time to log it. Drag a slot to move it, or its top or bottom edge to resize. For a parallel job, use + on a slot or drag in the strip beside it. Esc cancels a drag.'}
+                        ? 'Tap an empty time to log it, or press and hold, then drag. Press and hold a slot to move it; drag its bottom edge to resize. One job per time slot.'
+                        : 'Drag across empty time to log it. Drag a slot to move it, or its top or bottom edge to resize. One job per time slot. Esc cancels a drag.'}
                 </p>
               </>
             ) : logs.length === 0 ? (
@@ -207,7 +220,7 @@ export default function TimeLog() {
                         <h3 className="text-sm font-semibold text-surface-900">{dayLabel(d.date, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}</h3>
                         <p className="text-xs text-surface-500">{d.byProject.map(p => `${nameOf(p.id)} ${p.hours}h`).join(' · ')}</p>
                       </div>
-                      <p className="text-sm text-surface-500"><b className="text-lg font-mono text-surface-900">{d.total}h</b> across {d.byProject.length} project{d.byProject.length === 1 ? '' : 's'}{d.clock < d.total ? ` · ${d.clock}h clock time` : ''}</p>
+                      <p className="text-sm text-surface-500"><b className="text-lg font-mono text-surface-900">{d.total}h</b> across {d.byProject.length} project{d.byProject.length === 1 ? '' : 's'}</p>
                     </header>
                     <ul className="divide-y divide-surface-200">
                       {d.entries.map(log => {
