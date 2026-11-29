@@ -595,7 +595,7 @@ components:
           items: { type: string }
     Client:
       type: object
-      required: [name, contact]
+      required: [name]
       properties:
         id:
           type: string
@@ -624,7 +624,7 @@ components:
           type: boolean
     Project:
       type: object
-      required: [name, clientId, type, location, priority, status, contractValue, managerId]
+      required: [name, type, location, country, currency, priority, status, contractValue, managerId]
       properties:
         id:
           type: string
@@ -638,6 +638,15 @@ components:
           enum: [Residential, Commercial, Industrial, Institutional, Infrastructure]
         location:
           type: string
+        country:
+          type: string
+          description: "ISO 3166-1 alpha-2."
+        currency:
+          type: string
+          description: "ISO 4217. contractValue and milestone amounts are in this currency."
+        fxRate:
+          type: number
+          description: "Rupees per 1 unit of currency, booked by the admin. 1 for INR. Cross-project totals use it."
         priority:
           type: string
           enum: [low, medium, high, urgent]

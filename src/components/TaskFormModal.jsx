@@ -242,16 +242,16 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
         onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') submit(e) }}
         className="flex flex-col gap-5"
       >
-        <div className="flex flex-col gap-2">
+        <FormField label="Job title" required hint={editing ? 'A short line saying what needs to be done.' : `Say what needs to be done. You can add the project, ${isAdmin ? '@person, ' : ''}!priority, a due date and hours (8h) on the same line.`}>
           <Input
             autoFocus
             value={form.raw}
             onChange={onTitle}
-            placeholder="What needs to be done?"
+            placeholder={editing ? 'e.g. Column schedule, floors 6 to 10' : 'e.g. Column schedule due fri 8h'}
             className={clsx('h-12 text-base', errors.raw && 'border-danger')}
           />
-          {errors.raw && <p className="text-xs text-danger">{errors.raw}</p>}
-        </div>
+          {errors.raw && <p className="text-xs text-danger" role="alert">{errors.raw}</p>}
+        </FormField>
 
         <Starters items={starters} onPick={t => onTitle({ target: { value: t } })} />
         <SmartSummary detected={detected} assumed={assumed} notes={notes} />
@@ -262,14 +262,14 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
         <div className="grid grid-cols-2 gap-4">
           <FormField label="Project" required tag={projectUnclear ? <AutoTag state="review" why="Not detected in your text" /> : isAuto('projectId') ? <AutoTag why={found.projectId ? 'Matched the project name in your text' : (defaultProjectId ? 'The project you are filtering by' : 'The last project you used')} /> : null}>
             <Select value={form.projectId} onChange={e => setField('projectId', e.target.value)} className={errors.projectId && 'border-danger'}>
-              <option value="">Select project…</option>
+              <option value="">Select project</option>
               {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </Select>
             {errors.projectId && <p className="text-xs text-danger">{errors.projectId}</p>}
           </FormField>
           <FormField label="Assignee" required tag={isAdmin && isAuto('assigneeId') ? <AutoTag why={found.assigneeId !== undefined ? 'From your @mention' : `Best fit for ${typeLabel} work`} /> : null}>
             <Select value={form.assigneeId} disabled={!isAdmin} onChange={e => setField('assigneeId', e.target.value)} className={errors.assigneeId && 'border-danger'}>
-              <option value="">Select assignee…</option>
+              <option value="">Select assignee</option>
               {activeStaff.map(s => {
                 const proj = allProjects.find(p => p.id === form.projectId)
                 const outside = isAdmin && proj && proj.managerId !== s.id && !(proj.teamIds || []).includes(s.id) && s.department !== 'Administration'
@@ -313,7 +313,7 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
           </div>
         )}
 
-        <FormField label="Milestone" hint={!form.projectId ? 'Pick a project first' : projectMilestones.length === 0 ? 'This project has no open milestones yet. The admin sets them up.' : 'The job counts toward this milestone. When the last one is done, the milestone completes and its payment request is raised.'}>
+        <FormField label="Milestone" optional hint={!form.projectId ? 'Pick a project first' : projectMilestones.length === 0 ? 'This project has no open milestones yet. The admin sets them up.' : 'The job counts toward this milestone. When the last one is done, the milestone completes and its payment request is raised.'}>
           <Select value={form.milestoneId} disabled={!form.projectId || projectMilestones.length === 0} onChange={e => setForm(f => ({ ...f, milestoneId: e.target.value }))}>
             <option value="">Not linked to a milestone</option>
             {projectMilestones.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
@@ -326,19 +326,19 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
           )}
         </FormField>
 
-        <FormField label="Job type">
+        <FormField label="Job type" group>
           <div className="flex flex-wrap gap-2">
             {TYPES.map(([v, l]) => <Chip key={v} active={form.type === v} onClick={() => setField('type', v)}>{l}</Chip>)}
           </div>
         </FormField>
 
         <div className="grid grid-cols-2 gap-4">
-          <FormField label="Priority">
+          <FormField label="Priority" group>
             <div className="flex gap-2">
               {PRIORITIES.map(p => <Chip key={p} active={form.priority === p} onClick={() => setField('priority', p)}>{p}</Chip>)}
             </div>
           </FormField>
-          <FormField label="Due date">
+          <FormField label="Due date" optional>
             <div className="flex flex-col gap-2">
               <Input type="date" min={today} value={form.dueDate} onChange={e => setField('dueDate', e.target.value)} />
               <div className="flex flex-wrap gap-2">
@@ -351,7 +351,7 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
         </div>
 
 
-        <FormField label="Attachments">
+        <FormField label="Attachments" optional group>
           <DropZone compact count={attachments.length} onAdd={atts => setAttachments(a => [...a, ...atts])} />
           <AttachmentList items={attachments} onRemove={a => { URL.revokeObjectURL(a.url); setAttachments(list => list.filter(x => x.id !== a.id)) }} />
         </FormField>
@@ -369,8 +369,8 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
         {more && (
           <div className="flex flex-col gap-4">
             <div className="grid grid-cols-2 gap-4">
-              <FormField label="Estimated hours" hint="Pre-filled from the job type">
-                <Input type="number" min="0" value={form.estimatedHours} onChange={e => setField('estimatedHours', e.target.value)} />
+              <FormField label="Estimated hours" optional hint="Filled in from the job type">
+                <Input type="number" min="0" placeholder="e.g. 8" value={form.estimatedHours} onChange={e => setField('estimatedHours', e.target.value)} />
               </FormField>
               <FormField label="Status">
                 <Select value={form.status} onChange={e => setField('status', e.target.value)}>
@@ -381,16 +381,16 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
             <div className="grid grid-cols-2 gap-4">
               <FormField label="Reporter" hint="Defaults to the project manager">
                 <Select value={form.reporterId} onChange={e => setField('reporterId', e.target.value)}>
-                  <option value="">Select reporter…</option>
+                  <option value="">Select reporter</option>
                   {activeStaff.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </Select>
               </FormField>
-              <FormField label="Tags" hint="Comma-separated, or use #tag in the title">
-                <Input value={form.tags} onChange={e => setField('tags', e.target.value)} placeholder="foundation, rcc" />
+              <FormField label="Tags" optional hint="Comma-separated, or use #tag in the title">
+                <Input value={form.tags} onChange={e => setField('tags', e.target.value)} placeholder="e.g. foundation, rcc" />
               </FormField>
             </div>
-            <FormField label="Description">
-              <Textarea value={form.description} onChange={e => setField('description', e.target.value)} placeholder="Add context, drawing refs, or notes…" />
+            <FormField label="Description" optional>
+              <Textarea value={form.description} onChange={e => setField('description', e.target.value)} placeholder="e.g. Refer drawing S-204. Check punching shear at column C4." />
             </FormField>
           </div>
         )}

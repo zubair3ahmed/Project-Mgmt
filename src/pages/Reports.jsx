@@ -13,12 +13,7 @@ import { downloadCsv, slug } from '../lib/downloadReport'
 import { todayISO, round } from '../lib/timeSlots'
 import { Link } from 'react-router-dom'
 import { staffBreakdown, formatINR } from '../lib/attribution'
-
-function formatCurrency(n) {
-  if (n >= 100000) return `₹${(n / 100000).toFixed(1)}L`
-  if (n >= 1000) return `₹${(n / 1000).toFixed(0)}K`
-  return `₹${n}`
-}
+import { formatMoney, currencyOf, rateOf, toBase, BASE } from '../lib/money'
 
 export default function Reports() {
   const projects = useStore(s => s.projects)
@@ -51,7 +46,7 @@ export default function Reports() {
         return sum + (member ? log.hours * member.hourlyRate : 0)
       }, 0)
       const pMilestones = milestones.filter(m => m.projectId === project.id)
-      const paid = pMilestones.filter(m => m.paymentStatus === 'paid').reduce((s, m) => s + m.paymentAmount, 0)
+      const paid = toBase(pMilestones.filter(m => m.paymentStatus === 'paid').reduce((s, m) => s + m.paymentAmount, 0), project)
       const revenue = person ? personRows.find(r => r.projectId === project.id)?.revenue || 0 : paid
       const margin = revenue > 0 ? ((revenue - teamCost) / revenue) * 100 : 0
       return { ...project, totalHours, teamCost, revenue, margin, taskCount: pTasks.length, completedTasks: pTasks.filter(t => t.status === 'done').length }
@@ -106,7 +101,7 @@ export default function Reports() {
     downloadCsv(filename, [
       { title: 'StructFlow report', rows: [['Project', projectName], ['Staff', staffName], ['Generated on', todayISO()]] },
       { title: 'Summary', head: [person ? 'Revenue share (INR)' : 'Revenue (INR)', 'Staff cost (INR)', 'Average margin %', 'Hours logged'], rows: [[Math.round(totalRevenue), Math.round(totalCost), Math.round(avgMargin), totalHours]] },
-      { title: 'Project cost analysis', head: ['Project', 'Status', 'Contract (INR)', person ? 'Revenue share (INR)' : 'Revenue (INR)', 'Staff cost (INR)', 'Margin %', 'Hours', 'Jobs done', 'Jobs'], rows: projectAnalysis.map(p => [p.name, p.status, p.contractValue, Math.round(p.revenue), Math.round(p.teamCost), p.revenue > 0 ? Math.round(p.margin) : '', p.totalHours, p.completedTasks, p.taskCount]) },
+      { title: 'Project cost analysis', head: ['Project', 'Status', 'Currency', 'Contract', 'Rate to INR', 'Contract (INR)', person ? 'Revenue share (INR)' : 'Revenue (INR)', 'Staff cost (INR)', 'Margin %', 'Hours', 'Jobs done', 'Jobs'], rows: projectAnalysis.map(p => [p.name, p.status, currencyOf(p), p.contractValue, rateOf(p), Math.round(toBase(p.contractValue, p)), Math.round(p.revenue), Math.round(p.teamCost), p.revenue > 0 ? Math.round(p.margin) : '', p.totalHours, p.completedTasks, p.taskCount]) },
       { title: 'Staff performance', head: ['Staff', 'Role', 'Jobs', 'Completed', 'On-time %', 'Hours', 'Cost (INR)', 'Revenue (INR)', 'Profit (INR)', 'Score'], rows: staffPerformance.map(s => [s.name, s.role, s.tasks, s.completed, s.onTimeRate, s.hours, Math.round(s.cost), Math.round(s.revenue), Math.round(s.profit), s.score]) },
       { title: 'Time entries', head: ['Date', 'From', 'To', 'Hours', 'Staff', 'Project', 'Job', 'Note'], rows: exported.map(l => [l.date, l.start || '', l.end || '', l.hours, staff.find(s => s.id === l.staffId)?.name || '', projects.find(p => p.id === l.projectId)?.name || '', tasks.find(t => t.id === l.taskId)?.title || '', l.description || '']) },
     ])
@@ -118,23 +113,24 @@ export default function Reports() {
       <Header title="Reports" subtitle="Project cost analysis & staff performance" actions={<Button onClick={download} disabled={empty}><Download size={14} /> Download report</Button>} />
       <div className="flex-1 overflow-y-auto p-6 space-y-6">
         <div className="flex flex-wrap items-center gap-3">
-          <Select size="sm" className="w-auto min-w-44" value={which} onChange={e => setWhich(e.target.value)}>
+          <Select size="sm" className="w-auto min-w-44" aria-label="Project filter" value={which} onChange={e => setWhich(e.target.value)}>
             <option value="all">All Projects</option>
             {reportable.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </Select>
-          <Select size="sm" className="w-auto min-w-40" value={who} onChange={e => setWho(e.target.value)}>
+          <Select size="sm" className="w-auto min-w-40" aria-label="Staff filter" value={who} onChange={e => setWho(e.target.value)}>
             <option value="all">All staff</option>
             {staff.filter(s => s.department !== 'Administration').map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
           </Select>
           {filtering && <button type="button" onClick={() => { setWhich('all'); setWho('all') }} className="text-xs font-semibold text-brand-700 hover:underline">Clear filters</button>}
           {person && <p className="text-xs text-surface-500" aria-live="polite">Hours, cost, revenue and jobs are {person.name}’s share. Contract is the full project value.</p>}
         </div>
+        {projectAnalysis.some(p => currencyOf(p) !== BASE) && <p className="text-xs text-surface-500">Revenue, cost and totals are in rupees. Other currencies are converted at the rate saved on each project.</p>}
         {empty ? (
           <EmptyState icon={BarChart3} title="Nothing matches these filters" description={`${person?.name || 'No one'} has no jobs or logged hours on ${picked?.name || 'any active or completed project'}.`} action={{ label: 'Clear filters', onClick: () => { setWhich('all'); setWho('all') } }} />
         ) : (<>
         <div className="grid grid-cols-4 gap-4">
-          <StatCard label={person ? 'Revenue share' : 'Total Revenue'} value={formatCurrency(totalRevenue)} />
-          <StatCard label="Total Staff Cost" value={formatCurrency(totalCost)} />
+          <StatCard label={person ? 'Revenue share' : 'Total Revenue'} value={formatMoney(totalRevenue)} />
+          <StatCard label="Total Staff Cost" value={formatMoney(totalCost)} />
           <StatCard label="Avg Profit Margin" value={`${Math.round(avgMargin)}%`} />
           <StatCard label="Total Hours Logged" value={`${totalHours}h`} />
         </div>
@@ -165,9 +161,9 @@ export default function Reports() {
                     <td className="px-4 py-3 text-xs">
                       <StatusBadge status={p.status} />
                     </td>
-                    <td className="px-4 py-3 text-sm font-mono text-surface-700 text-right">{formatCurrency(p.contractValue)}</td>
-                    <td className="px-4 py-3 text-sm font-mono text-success text-right">{formatCurrency(p.revenue)}</td>
-                    <td className="px-4 py-3 text-sm font-mono text-surface-600 text-right">{formatCurrency(p.teamCost)}</td>
+                    <td className="px-4 py-3 text-sm font-mono text-surface-700 text-right">{formatMoney(p.contractValue, currencyOf(p))}</td>
+                    <td className="px-4 py-3 text-sm font-mono text-success text-right">{formatMoney(p.revenue)}</td>
+                    <td className="px-4 py-3 text-sm font-mono text-surface-600 text-right">{formatMoney(p.teamCost)}</td>
                     <td className="px-4 py-3 text-right">
                       <span className={`text-sm font-mono font-semibold ${p.revenue <= 0 ? 'text-surface-400' : p.margin > 50 ? 'text-success' : p.margin > 20 ? 'text-warning' : 'text-danger'}`}>
                         {p.revenue > 0 ? `${Math.round(p.margin)}%` : '—'}
@@ -219,7 +215,7 @@ export default function Reports() {
                     <td className="px-4 py-3 text-sm text-success text-center font-medium">{s.completed}</td>
                     <td className="px-4 py-3 text-sm text-surface-700 text-center">{s.onTimeRate}%</td>
                     <td className="px-4 py-3 text-sm font-mono text-surface-600 text-right">{s.hours}h</td>
-                    <td className="px-4 py-3 text-sm font-mono text-surface-600 text-right">{formatCurrency(s.cost)}</td>
+                    <td className="px-4 py-3 text-sm font-mono text-surface-600 text-right">{formatMoney(s.cost)}</td>
                     <td className="px-4 py-3 text-sm font-mono text-surface-800 text-right">{formatINR(s.revenue)}</td>
                     <td className={`px-4 py-3 text-sm font-mono font-semibold text-right ${s.profit >= 0 ? 'text-success-dark' : 'text-danger-dark'}`}>{formatINR(s.profit)}</td>
                     <td className="px-4 py-3">

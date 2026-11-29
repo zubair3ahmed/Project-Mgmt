@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { Plus, ArrowUpRight, Search, X, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import Header from '../components/Header'
+import { formatMoney, currencyOf, toBase } from '../lib/money'
 import Tabs from '../components/Tabs'
 import { StatusBadge, PriorityBadge, CountBadge } from '../components/Badge'
 import { AvatarGroup } from '../components/Avatar'
@@ -14,7 +15,6 @@ import { Input, Select, Button } from '../components/FormField'
 import useStore from '../store/useStore'
 import { useAccess, accessLevel, isClosed } from '../lib/access'
 
-const formatContract = n => (n >= 1e7 ? `₹${+(n / 1e7).toFixed(2)}Cr` : `₹${(n / 1e5).toFixed(1)}L`)
 
 const PROJECT_TYPES = ['Residential', 'Commercial', 'Industrial', 'Institutional', 'Infrastructure']
 const PROJECT_STATUSES = ['planning', 'in-progress', 'on-hold', 'completed']
@@ -48,7 +48,7 @@ export default function Projects() {
     name: (a, b) => a.name.localeCompare(b.name),
     progress: (a, b) => projectProgress(b, milestones, jobs).percent - projectProgress(a, milestones, jobs).percent,
     end: (a, b) => (a.endDate || '9').localeCompare(b.endDate || '9'),
-    value: (a, b) => b.contractValue - a.contractValue,
+    value: (a, b) => toBase(b.contractValue, b) - toBase(a.contractValue, a),
   }
   const filtered = byTab
     .filter(p => !term || [p.name, p.location, p.type, clientName(p.clientId)].some(x => (x || '').toLowerCase().includes(term)))
@@ -76,25 +76,25 @@ export default function Projects() {
       <div className="px-6 pt-4 flex flex-wrap items-center gap-3">
         <div className="relative w-64">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400" />
-          <Input value={f.q} onChange={e => setFilter('q', e.target.value)} placeholder="Filter by name, client, location" className="h-8 pl-9 text-sm" />
+          <Input value={f.q} onChange={e => setFilter('q', e.target.value)} aria-label="Filter projects" placeholder="Filter by name, client, location" className="h-8 pl-9 text-sm" />
         </div>
-        <Select size="sm" className="w-auto min-w-36" value={f.client} onChange={e => setFilter('client', e.target.value)}>
+        <Select size="sm" className="w-auto min-w-36" aria-label="Client filter" value={f.client} onChange={e => setFilter('client', e.target.value)}>
           <option value="all">All clients</option>
           {clientOptions.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </Select>
-        <Select size="sm" className="w-auto min-w-32" value={f.type} onChange={e => setFilter('type', e.target.value)}>
+        <Select size="sm" className="w-auto min-w-32" aria-label="Project type filter" value={f.type} onChange={e => setFilter('type', e.target.value)}>
           <option value="all">All types</option>
           {typeOptions.map(t => <option key={t} value={t}>{t}</option>)}
         </Select>
-        <Select size="sm" className="w-auto min-w-32" value={f.priority} onChange={e => setFilter('priority', e.target.value)}>
+        <Select size="sm" className="w-auto min-w-32" aria-label="Priority filter" value={f.priority} onChange={e => setFilter('priority', e.target.value)}>
           <option value="all">All priorities</option>
           {['urgent', 'high', 'medium', 'low'].map(p => <option key={p} value={p}>{p}</option>)}
         </Select>
-        <Select size="sm" className="w-auto min-w-36" value={f.manager} onChange={e => setFilter('manager', e.target.value)}>
+        <Select size="sm" className="w-auto min-w-36" aria-label="Manager filter" value={f.manager} onChange={e => setFilter('manager', e.target.value)}>
           <option value="all">All managers</option>
           {managerOptions.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
         </Select>
-        <Select size="sm" className="w-auto min-w-36" value={f.sort} onChange={e => setFilter('sort', e.target.value)}>
+        <Select size="sm" className="w-auto min-w-36" aria-label="Sort projects" value={f.sort} onChange={e => setFilter('sort', e.target.value)}>
           <option value="name">Sort: Name</option>
           <option value="progress">Sort: Progress</option>
           <option value="end">Sort: End date</option>
@@ -135,12 +135,12 @@ export default function Projects() {
                       <Link to={`/projects/${p.id}`} className="text-sm font-medium text-surface-800 hover:text-brand-600 transition-colors">{p.name}</Link>
                       <p className="text-2xs text-surface-400 mt-1">{p.type} · {p.location}</p>
                     </td>
-                    <td className="px-4 py-3 text-xs text-surface-600">{client?.name}</td>
+                    <td className="px-4 py-3 text-xs text-surface-600">{client?.name || <span className="text-surface-400" title="No client added">—</span>}</td>
                     <td className="px-4 py-3"><StatusBadge status={p.status} /></td>
                     <td className="px-4 py-3"><PriorityBadge priority={p.priority} /></td>
                     <td className="px-4 py-3 w-52"><MilestoneProgress project={p} compact /></td>
                     <td className="px-4 py-3"><AvatarGroup people={team} /></td>
-                    {isAdmin && <td className="px-4 py-3 text-xs text-surface-600 font-mono">{formatContract(p.contractValue)}</td>}
+                    {isAdmin && <td className="px-4 py-3 text-xs text-surface-600 font-mono">{formatMoney(p.contractValue, currencyOf(p))}</td>}
                     {!isAdmin && <td className="px-4 py-3 text-xs text-surface-600 whitespace-nowrap">{accessLevel(p, user) === 'write' ? 'Can add jobs' : 'View only'}</td>}
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">

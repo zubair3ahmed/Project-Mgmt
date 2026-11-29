@@ -17,8 +17,6 @@ export const STAGE_TEMPLATE = [
   ['Roof Details', 10],
 ]
 
-export const inr = n => `\u20b9${Math.round(n || 0).toLocaleString('en-IN')}`
-
 export const milestoneTasks = (tasks, milestoneId) => tasks.filter(t => t.milestoneId === milestoneId)
 
 export function milestoneProgress(milestone, tasks) {

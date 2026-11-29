@@ -4,15 +4,13 @@ import clsx from 'clsx'
 import useStore from '../store/useStore'
 import useSlotDrag from '../lib/useSlotDrag'
 import { isClosed } from '../lib/access'
-import { toMin, toTime, layoutLanes, dayLabel, todayISO, totalHours, slotLabel, projectColor, round } from '../lib/timeSlots'
+import { toMin, toTime, dayLabel, todayISO, totalHours, slotLabel, projectColor, round } from '../lib/timeSlots'
 
 const HOUR_PX = 52
-// a free strip at the right of every day, so a parallel job can always be dragged next to a filled slot
-const GUTTER = 14
 
 // One person's time slots across one or more days, handled like meetings in a calendar:
 // onSlot adds (click or drag empty time) and onChange saves a slot that was moved or resized.
-export default function TimeCalendar({ days, entries, onSlot, onEntry, onChange }) {
+export default function TimeCalendar({ days, entries, onSlot, onEntry, onChange, taken }) {
   const tasks = useStore(s => s.tasks)
   const projects = useStore(s => s.projects)
   const root = useRef(null)
@@ -24,7 +22,7 @@ export default function TimeCalendar({ days, entries, onSlot, onEntry, onChange 
   const hours = Array.from({ length: (to - from) / 60 }, (_, i) => from + i * 60)
   const y = min => ((min - from) / 60) * HOUR_PX
 
-  const { drag, begin, tapped, clickAllowed } = useSlotDrag({ root, from, to, hourPx: HOUR_PX, today, onSlot, onChange })
+  const { drag, begin, tapped, clickAllowed } = useSlotDrag({ root, from, to, hourPx: HOUR_PX, today, onSlot, onChange, taken })
 
   return (
     <div ref={root} className={clsx('bg-surface-0 border border-surface-300 rounded-lg shadow-sm overflow-hidden select-none [-webkit-touch-callout:none]', drag && (drag.kind === 'move' ? '[&_*]:!cursor-grabbing' : drag.kind === 'create' ? '[&_*]:!cursor-crosshair' : '[&_*]:!cursor-ns-resize'))}>
@@ -54,7 +52,6 @@ export default function TimeCalendar({ days, entries, onSlot, onEntry, onChange 
         </div>
         {days.map(date => {
           const open = !!onSlot && date <= today
-          const placed = layoutLanes(shown.filter(l => l.date === date))
           const preview = drag?.date === date ? drag : null
           return (
             <div
@@ -66,16 +63,15 @@ export default function TimeCalendar({ days, entries, onSlot, onEntry, onChange 
               onClick={e => { if (open && e.target === e.currentTarget) tapped(e, date) }}
             >
               {hours.map(h => <div key={h} className="absolute inset-x-0 border-t border-surface-200 pointer-events-none" style={{ top: y(h) }} />)}
-              {placed.map(({ log, lane, lanes }) => {
+              {shown.filter(l => l.date === date).map(log => {
                 const job = tasks.find(t => t.id === log.taskId)
                 const project = projects.find(p => p.id === log.projectId)
                 const color = projectColor(projects, log.projectId)
                 const height = y(toMin(log.end)) - y(toMin(log.start)) - 2
-                const width = `calc((100% - ${GUTTER + 2}px) / ${lanes})`
                 const editable = !!onChange && !isClosed(project)
                 const grab = kind => e => { e.stopPropagation(); begin(e, { kind, date, log }) }
                 return (
-                  <div key={log.id} className={clsx('absolute group', drag?.log?.id === log.id && 'opacity-40')} style={{ top: y(toMin(log.start)) + 1, height, left: `calc(2px + ${width} * ${lane})`, width }}>
+                  <div key={log.id} className={clsx('absolute group', drag?.log?.id === log.id && 'opacity-40')} style={{ top: y(toMin(log.start)) + 1, height, left: 2, right: 4 }}>
                     <button
                       type="button"
                       data-entry={log.id}
@@ -84,16 +80,13 @@ export default function TimeCalendar({ days, entries, onSlot, onEntry, onChange 
                       title={`${job?.title || 'Deleted job'}\n${project?.name || ''}\n${slotLabel(log)} · ${log.hours}h`}
                       aria-label={`${job?.title || 'Deleted job'}, ${dayLabel(log.date, { day: 'numeric', month: 'long' })}, ${log.start} to ${log.end}`}
                       className={clsx('w-full h-full overflow-hidden rounded-md border px-1.5 py-0.5 flex flex-col items-start justify-start text-left hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600', editable && 'cursor-grab')}
-                      style={{ borderColor: color, background: `color-mix(in srgb, ${color} 12%, white)`, marginRight: 2 }}
+                      style={{ borderColor: color, background: `color-mix(in srgb, ${color} 12%, white)` }}
                     >
                       <span className={clsx('text-2xs font-semibold leading-tight text-surface-900 break-words', height < 48 ? 'line-clamp-1' : 'line-clamp-2')}>
                         {isClosed(project) && <Lock size={9} className="inline mr-1 -mt-px" />}{job?.title || 'Deleted job'}
                       </span>
-                      {/* side-by-side slots in a week are narrow, so start and end go on their own lines */}
-                      {lanes > 1 && days.length > 1
-                        ? height >= 48 && <span className="text-2xs font-mono leading-tight text-surface-600">{log.start}<br />{log.end}</span>
-                        : height >= 34 && <span className="text-2xs font-mono text-surface-600 truncate max-w-full">{slotLabel(log)}</span>}
-                      {height >= 74 && (lanes === 1 || days.length === 1) && <span className="text-2xs text-surface-500 truncate max-w-full">{project?.name}</span>}
+                      {height >= 34 && <span className="text-2xs font-mono text-surface-600 truncate max-w-full">{slotLabel(log)}</span>}
+                      {height >= 74 && <span className="text-2xs text-surface-500 truncate max-w-full">{project?.name}</span>}
                     </button>
                     {editable && (
                       <>
@@ -104,19 +97,13 @@ export default function TimeCalendar({ days, entries, onSlot, onEntry, onChange 
                         </span>
                       </>
                     )}
-                    {open && (
-                      <button type="button" onClick={() => onSlot({ date, start: log.start, end: log.end })} aria-label={`Add a parallel job from ${log.start} to ${log.end}`} title="Add a parallel job in this slot"
-                        className="absolute bottom-2 right-1 w-5 h-5 flex items-center justify-center rounded-sm border border-surface-300 bg-surface-0 text-brand-700 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100">
-                        <Plus size={12} />
-                      </button>
-                    )}
                   </div>
                 )
               })}
               {preview && (
-                <div data-preview className="absolute inset-x-1 z-10 overflow-hidden rounded-md border-2 border-brand-600 bg-brand-100/80 shadow-md pointer-events-none px-1.5 py-0.5 text-2xs font-mono font-semibold leading-tight text-brand-800" style={{ top: y(preview.start), height: y(preview.end) - y(preview.start) }}>
+                <div data-preview className={clsx('absolute inset-x-1 z-10 overflow-hidden rounded-md border-2 shadow-md pointer-events-none px-1.5 py-0.5 text-2xs font-mono font-semibold leading-tight', preview.booked ? 'border-danger bg-red-50/90 text-danger' : 'border-brand-600 bg-brand-100/80 text-brand-800')} style={{ top: y(preview.start), height: y(preview.end) - y(preview.start) }}>
                   {toTime(preview.start)}–{toTime(preview.end)}
-                  {preview.end - preview.start >= 60 && <span className="block font-normal">{round((preview.end - preview.start) / 60)}h</span>}
+                  {preview.booked ? <span className="block">Already booked</span> : preview.end - preview.start >= 60 && <span className="block font-normal">{round((preview.end - preview.start) / 60)}h</span>}
                 </div>
               )}
             </div>

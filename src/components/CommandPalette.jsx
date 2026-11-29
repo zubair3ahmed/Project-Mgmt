@@ -124,6 +124,7 @@ export default function CommandPalette() {
             ref={inputRef}
             value={q}
             onChange={e => setQ(e.target.value)}
+            aria-label="Search"
             placeholder={isAdmin ? 'Search projects, jobs, people, files…' : 'Search your projects, jobs, files…'}
             className="flex-1 h-full bg-transparent text-base text-surface-900 placeholder:text-surface-400 outline-none"
           />

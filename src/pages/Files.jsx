@@ -76,7 +76,7 @@ export default function FilesPage() {
       />
 
       <div className="px-6 py-3 border-b border-surface-100 bg-surface-0 flex flex-wrap items-center gap-3">
-        <Select size="sm" className="w-auto min-w-40"
+        <Select size="sm" aria-label="Project filter" className="w-auto min-w-40"
           value={filterProject}
           onChange={e => setFilterProject(e.target.value)}
         >
@@ -168,36 +168,36 @@ export default function FilesPage() {
 
       <Modal open={showForm} onClose={() => setShowForm(false)} title="Upload File">
         <form onSubmit={handleSubmit} className="space-y-4">
-          <FormField label="File Name" required>
+          <FormField label="File name" required hint="Include the ending, such as .dwg or .pdf">
             <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. Foundation-Layout-Block-A.dwg" required />
           </FormField>
           <div className="grid grid-cols-2 gap-4">
             <FormField label="Project" required>
               <Select value={form.projectId} onChange={e => setForm(f => ({ ...f, projectId: e.target.value }))} required>
-                <option value="">Select project…</option>
+                <option value="">Select project</option>
                 {(isAdmin ? projects.filter(p => !isClosed(p)) : writableProjects).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
               </Select>
             </FormField>
             <FormField label="Folder" required>
               <Select value={form.folder} onChange={e => setForm(f => ({ ...f, folder: e.target.value }))} required>
-                <option value="">Select folder…</option>
+                <option value="">Select folder</option>
                 {FOLDERS.map(f => <option key={f} value={f}>{f}</option>)}
               </Select>
             </FormField>
           </div>
           <div className="grid grid-cols-3 gap-4">
-            <FormField label="File Type" required>
+            <FormField label="File type" required>
               <Select value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value }))} required>
                 {FILE_TYPES.map(t => <option key={t} value={t}>.{t}</option>)}
               </Select>
             </FormField>
-            <FormField label="File Size">
-              <Input value={form.size} onChange={e => setForm(f => ({ ...f, size: e.target.value }))} placeholder="2.4 MB" />
+            <FormField label="File size" optional>
+              <Input value={form.size} onChange={e => setForm(f => ({ ...f, size: e.target.value }))} placeholder="e.g. 2.4 MB" />
             </FormField>
             {isAdmin && (
-            <FormField label="Uploaded By" required>
+            <FormField label="Uploaded by" required>
               <Select value={form.uploadedBy} onChange={e => setForm(f => ({ ...f, uploadedBy: e.target.value }))} required>
-                <option value="">Select…</option>
+                <option value="">Select person</option>
                 {staff.filter(s => s.status === 'active').map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </Select>
             </FormField>

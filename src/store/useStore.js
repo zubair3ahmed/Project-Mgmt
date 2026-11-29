@@ -4,7 +4,8 @@ import { TASKS, PROJECTS, STAFF, CLIENTS, TIME_LOGS, MILESTONES, FILES, ACTIVITI
 
 import useAuth from './useAuth'
 import useToast from './useToast'
-import { inr, milestoneProgress, STAGE_TEMPLATE } from '../lib/payments'
+import { milestoneProgress, STAGE_TEMPLATE } from '../lib/payments'
+import { fullMoney, currencyOf } from '../lib/money'
 
 const ago = h => new Date(Date.now() - h * 3600000).toISOString()
 const actor = () => {
@@ -48,11 +49,11 @@ function milestoneEffect(milestones, tasks, ids) {
   return { milestones: next, event }
 }
 
-function eventMessages(event) {
+function eventMessages(event, projects) {
   if (!event) return null
   const isAdmin = useAuth.getState().user?.role === 'admin'
   const m = event.milestone
-  const amount = inr(m.paymentAmount)
+  const amount = fullMoney(m.paymentAmount, currencyOf(projects.find(p => p.id === m.projectId)))
   return {
     comment: event.auto ? `completed ${m.name}, so the payment request was sent automatically` : `completed ${m.name}, which is now ready to invoice`,
     toast: isAdmin
@@ -84,7 +85,7 @@ const DATA_KEYS = ['tasks', 'projects', 'staff', 'clients', 'timeLogs', 'milesto
 const persistOptions = {
   name: 'structflow-data',
   // v2 adds per-person project access; older saved demo data is replaced by the new sample data.
-  version: 5,
+  version: 6,
   migrate: () => undefined,
   // Blob URLs only exist in the tab that made them, so attachment links are not saved.
   partialize: s => {
@@ -224,7 +225,7 @@ const useStore = create(persist((set, get) => ({
       const tasks = s.tasks.map(t => t.id === id ? { ...t, ...updates } : t)
       const touched = old ? [old.milestoneId, updates.milestoneId ?? old.milestoneId].filter(Boolean) : []
       const res = milestoneEffect(s.milestones, tasks, touched)
-      fx = eventMessages(res.event)
+      fx = eventMessages(res.event, s.projects)
       if (fx) notes.push(fx.comment)
       const ts = new Date().toISOString()
       return {
@@ -246,7 +247,7 @@ const useStore = create(persist((set, get) => ({
         t.id === taskId ? { ...t, status: newStatus, completedDate: newStatus === 'done' ? new Date().toISOString().split('T')[0] : undefined } : t
       )
       const res = old?.milestoneId ? milestoneEffect(s.milestones, tasks, [old.milestoneId]) : { milestones: s.milestones, event: null }
-      fx = eventMessages(res.event)
+      fx = eventMessages(res.event, s.projects)
       const sys = []
       if (changed) sys.push(`moved this from ${STATUS_LABEL[old.status]} to ${STATUS_LABEL[newStatus]}`)
       if (fx) sys.push(fx.comment)

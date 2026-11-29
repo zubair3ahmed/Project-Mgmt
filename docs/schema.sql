@@ -25,7 +25,7 @@ create table staff (
 create table clients (
   id text primary key,
   name text not null,
-  contact text not null,
+  contact text,
   email text,
   phone text,
   created_at timestamptz not null default now(),
@@ -46,9 +46,12 @@ create table project_stages (
 create table projects (
   id text primary key,
   name text not null,
-  client_id text not null references clients(id) on delete restrict,
+  client_id text references clients(id) on delete set null,
   type text not null,
   location text not null,
+  country text not null,
+  currency text not null,
+  fx_rate numeric(14,2),
   priority text not null,
   status text not null,
   start_date date,

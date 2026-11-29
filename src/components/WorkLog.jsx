@@ -8,6 +8,7 @@ import useToast from '../store/useToast'
 import { useAccess } from '../lib/access'
 import { checkSlot, slotHours, slotLabel, todayISO, dayLabel, totalHours, toMin } from '../lib/timeSlots'
 import { deleteTimeLogWithConfirm } from '../lib/deleteTimeLog'
+import { notifyBooked } from '../lib/notifyBooked'
 
 // The job's own work log: every time slot spent on it, with a form to add one without leaving the job.
 export default function WorkLog({ task, canLog, readOnly, openSignal }) {
@@ -35,12 +36,13 @@ export default function WorkLog({ task, canLog, readOnly, openSignal }) {
   }, [openSignal])
 
   const full = form && { ...form, taskId: task.id, projectId: task.projectId }
-  const { parallel } = full ? checkSlot(full, timeLogs, form.id) : { parallel: [] }
+  const { conflicts } = full ? checkSlot(full, timeLogs, form.id) : { conflicts: [] }
 
   function submit(e) {
     e.preventDefault()
     if (!form.staffId) { setError('Choose who did the work.'); return }
     const check = checkSlot(full, timeLogs, form.id)
+    if (check.conflicts.length) { notifyBooked(check.conflicts); return }
     if (check.error) { setError(check.error); return }
     const { id, ...rest } = full
     const data = { ...rest, hours: slotHours(form.start, form.end) }
@@ -68,13 +70,13 @@ export default function WorkLog({ task, canLog, readOnly, openSignal }) {
           {isAdmin && (
             <FormField label="Staff member" required>
               <Select value={form.staffId} onChange={e => set({ staffId: e.target.value })}>
-                <option value="">Select staff…</option>
+                <option value="">Select staff member</option>
                 {staff.filter(s => s.status === 'active').map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </Select>
             </FormField>
           )}
-          <TimeSlotFields value={form} onChange={set} parallel={parallel} />
-          <FormField label="What did you work on?"><Input value={form.description} onChange={e => set({ description: e.target.value })} placeholder="Optional note" /></FormField>
+          <TimeSlotFields value={form} onChange={set} conflicts={conflicts} />
+          <FormField label="What did you work on?" optional><Input value={form.description} onChange={e => set({ description: e.target.value })} placeholder="e.g. Slab reinforcement detailing" /></FormField>
           {error && <p className="text-xs text-danger" role="alert">{error}</p>}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" size="sm" onClick={() => setForm(null)}>Cancel</Button>

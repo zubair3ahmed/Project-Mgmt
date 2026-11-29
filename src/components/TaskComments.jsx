@@ -79,6 +79,7 @@ export default function TaskComments({ taskId }) {
             value={text}
             onChange={e => setText(e.target.value)}
             onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); post() } }}
+            aria-label="Add a comment"
             placeholder="Add a comment… use @ to mention a teammate"
             rows={text ? 3 : 2}
           />
@@ -133,7 +134,7 @@ export default function TaskComments({ taskId }) {
               </div>
               {editId === c.id ? (
                 <div className="flex flex-col gap-2">
-                  <Textarea value={editText} onChange={e => setEditText(e.target.value)} rows={3} autoFocus />
+                  <Textarea aria-label="Edit comment" value={editText} onChange={e => setEditText(e.target.value)} rows={3} autoFocus />
                   <div className="flex gap-2">
                     <Button size="sm" onClick={() => { if (editText.trim()) updateComment(c.id, editText); setEditId(null) }}>Save</Button>
                     <Button size="sm" variant="secondary" onClick={() => setEditId(null)}>Cancel</Button>

@@ -222,7 +222,7 @@ export default function Login() {
                       aria-invalid={!!errors.email}
                       aria-describedby={errors.email ? 'login-email-error' : undefined}
                       onChange={e => { setEmail(e.target.value); if (errors.email) setErrors(x => ({ ...x, email: undefined })) }}
-                      placeholder="you@structflow.com"
+                      placeholder="e.g. you@structflow.com"
                       className="pl-10"
                     />
                   </div>

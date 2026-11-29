@@ -7,6 +7,7 @@ import useToast from '../store/useToast'
 import { useAccess, isClosed } from '../lib/access'
 import { checkSlot, slotHours, todayISO } from '../lib/timeSlots'
 import { deleteTimeLogWithConfirm } from '../lib/deleteTimeLog'
+import { notifyBooked } from '../lib/notifyBooked'
 
 const EMPTY = { staffId: '', projectId: '', taskId: '', date: todayISO(), start: '', end: '', description: '' }
 
@@ -40,7 +41,7 @@ export default function LogHoursModal({ open, preset, onClose }) {
   const loggable = tasks.filter(t => (entry || !closedIds.has(t.projectId)) && (isAdmin ? true : t.assigneeId === staffId && myProjectIds.has(t.projectId)))
   const projectOptions = projects.filter(p => loggable.some(t => t.projectId === p.id))
   const jobOptions = loggable.filter(t => t.projectId === form.projectId)
-  const { parallel } = checkSlot(form, timeLogs, entry?.id)
+  const { conflicts } = checkSlot(form, timeLogs, entry?.id)
 
   const set = patch => { setError(''); setForm(f => ({ ...f, ...patch })) }
 
@@ -48,6 +49,7 @@ export default function LogHoursModal({ open, preset, onClose }) {
     e.preventDefault()
     if (!form.staffId || !form.taskId) { setError('Choose a project and job.'); return }
     const check = checkSlot(form, timeLogs, entry?.id)
+    if (check.conflicts.length) { notifyBooked(check.conflicts); return }
     if (check.error) { setError(check.error); return }
     const data = { ...form, hours: slotHours(form.start, form.end) }
     const detail = `${data.hours}h · ${form.start}–${form.end}`
@@ -72,25 +74,25 @@ export default function LogHoursModal({ open, preset, onClose }) {
         {isAdmin && (
           <FormField label="Staff member" required>
             <Select value={form.staffId} onChange={e => set({ staffId: e.target.value })}>
-              <option value="">Select staff…</option>
+              <option value="">Select staff member</option>
               {staff.filter(s => s.status === 'active').map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
             </Select>
           </FormField>
         )}
         <FormField label="Project" required>
           <Select value={form.projectId} onChange={e => set({ projectId: e.target.value, taskId: '' })}>
-            <option value="">Select project…</option>
+            <option value="">Select project</option>
             {projectOptions.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </Select>
         </FormField>
-        <FormField label="Job" required hint={!isAdmin && form.projectId && !jobOptions.length ? 'You have no jobs in this project.' : undefined}>
+        <FormField label="Job" required hint={!form.projectId ? 'Select a project first' : !isAdmin && !jobOptions.length ? 'You have no jobs in this project.' : undefined}>
           <Select value={form.taskId} onChange={e => set({ taskId: e.target.value })} disabled={!form.projectId}>
-            <option value="">Select job…</option>
+            <option value="">Select job</option>
             {jobOptions.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
           </Select>
         </FormField>
-        <TimeSlotFields value={form} onChange={set} parallel={parallel} />
-        <FormField label="What did you work on?"><Textarea value={form.description} onChange={e => set({ description: e.target.value })} placeholder="Optional note" /></FormField>
+        <TimeSlotFields value={form} onChange={set} conflicts={conflicts} />
+        <FormField label="What did you work on?" optional><Textarea value={form.description} onChange={e => set({ description: e.target.value })} placeholder="e.g. Slab reinforcement detailing, 3rd floor" /></FormField>
         {error && <p className="text-xs text-danger" role="alert">{error}</p>}
         <div className="flex items-center gap-2 pt-2">
           {entry && <Button type="button" variant="danger" onClick={async () => { if (await deleteTimeLogWithConfirm(entry)) onClose() }}>Delete</Button>}

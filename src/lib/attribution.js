@@ -1,5 +1,7 @@
 // Who earned what: attribute each project's paid revenue to the people who worked on it,
 // in proportion to the hours they logged there. Used by the staff profile and Reports.
+// Everything here is in rupees; other project currencies are converted at the project's rate.
+import { toBase } from './money'
 
 export function formatINR(n) {
   const sign = n < 0 ? '-' : ''
@@ -25,7 +27,7 @@ export function staffBreakdown(person, { projects, timeLogs, milestones }) {
     const hours = mine.filter(l => l.projectId === pid).reduce((s, l) => s + l.hours, 0)
     const projectHours = timeLogs.filter(l => l.projectId === pid).reduce((s, l) => s + l.hours, 0)
     const share = projectHours > 0 ? hours / projectHours : 0
-    const revenue = paidRevenue(milestones, pid) * share
+    const revenue = toBase(paidRevenue(milestones, pid), project) * share
     const cost = hours * person.hourlyRate
     return { project, projectId: pid, hours, projectHours, share, revenue, cost, profit: revenue - cost, billed: revenue > 0 }
   }).filter(r => r.project).sort((a, b) => b.hours - a.hours)

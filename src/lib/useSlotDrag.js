@@ -16,36 +16,50 @@ function scrollParent(el) {
 }
 
 // Pointer handling for the calendar. kind: 'create' (empty time), 'move' (a slot), 'start' or 'end' (an edge).
-// Returns `drag`, the slot to preview while the pointer is down: { kind, date, start, end, log }.
-export default function useSlotDrag({ root, from, to, hourPx, today, onSlot, onChange }) {
+// Returns `drag`, the slot to preview while the pointer is down: { kind, date, lane, start, end, log, booked }.
+// taken(slot, lane, log) says whether that time already has a job in it.
+// axis 'y' is a calendar with a column per day. axis 'x' is a timeline with a row per person (`lane`),
+// where a drag stays in the row it started in.
+export default function useSlotDrag({ root, axis = 'y', from, to, hourPx, today, onSlot, onChange, taken }) {
   const [drag, setDrag] = useState(null)
   const gesture = useRef(null)
   const swallowClick = useRef(false)
   const lastType = useRef('mouse')
   const latest = useRef({})
-  latest.current = { from, to, hourPx, today, onSlot, onChange }
+  latest.current = { from, to, hourPx, today, onSlot, onChange, taken }
 
   const min = () => Math.max(FIRST, latest.current.from)
   const max = () => Math.min(LAST, latest.current.to)
 
-  // the day column under the pointer (or the closest one) and the exact minute at that height
-  function locate(x, y) {
-    const columns = [...root.current.querySelectorAll('[data-day]')].map(el => ({ date: el.dataset.day, box: el.getBoundingClientRect() }))
+  // the day column under the pointer (or the closest one), or the person's own row, and the exact minute there
+  function locate(x, y, lane) {
+    const selector = lane ? `[data-lane="${lane}"]` : '[data-day]'
+    const columns = [...root.current.querySelectorAll(selector)].map(el => ({ date: el.dataset.day, box: el.getBoundingClientRect() }))
     const distance = c => (x < c.box.left ? c.box.left - x : x > c.box.right ? x - c.box.right : 0)
     const column = columns.sort((a, b) => distance(a) - distance(b))[0]
-    return { date: column.date, minute: latest.current.from + ((y - column.box.top) / latest.current.hourPx) * 60 }
+    const offset = axis === 'x' ? x - column.box.left : y - column.box.top
+    return { date: column.date, minute: latest.current.from + (offset / latest.current.hourPx) * 60 }
   }
 
   const cellAt = minute => clamp(Math.floor(minute / STEP) * STEP, min(), max() - STEP)
   const snap = minute => Math.round(minute / STEP) * STEP
+  const isTaken = (slot, lane, log) => !!latest.current.taken?.({ date: slot.date, start: toTime(slot.start), end: toTime(slot.end) }, lane, log)
+
+  // a click or tap means one hour, or the free half hour when the next job starts right after it
+  function oneSlot(date, start, lane) {
+    const hour = { date, start, end: Math.min(start + 60, max()) }
+    const half = { date, start, end: start + STEP }
+    return isTaken(hour, lane) && !isTaken(half, lane) ? half : hour
+  }
 
   function shape(g) {
-    const point = locate(g.x, g.y)
+    const point = locate(g.x, g.y, g.lane)
     if (g.kind === 'create') {
       const cell = cellAt(point.minute)
       const start = Math.min(g.anchor, cell)
       // a press without movement means one hour; a drag covers every half hour it touched
-      const end = g.moved ? Math.max(g.anchor, cell) + STEP : start + 60
+      if (!g.moved) return oneSlot(g.date, g.anchor, g.lane)
+      const end = Math.max(g.anchor, cell) + STEP
       return { date: g.date, start, end: Math.min(end, max(), start + MAX_HOURS * 60) }
     }
     const start = toMin(g.log.start)
@@ -62,7 +76,7 @@ export default function useSlotDrag({ root, from, to, hourPx, today, onSlot, onC
 
   function update(g) {
     g.last = shape(g)
-    setDrag({ kind: g.kind, log: g.log, ...g.last })
+    setDrag({ kind: g.kind, log: g.log, lane: g.lane, ...g.last, booked: isTaken(g.last, g.lane, g.log) })
   }
 
   function stop() {
@@ -75,15 +89,24 @@ export default function useSlotDrag({ root, from, to, hourPx, today, onSlot, onC
     setDrag(null)
   }
 
+  function nudge(g, el, side, pointer, lo, hi) {
+    const step = pointer > hi - EDGE ? 10 : pointer < lo + EDGE ? -10 : 0
+    if (!step) return
+    const before = el[side]
+    el[side] += step
+    if (el[side] !== before) update(g)
+  }
+
   function autoScroll(g) {
     if (g.moved && g.scroller) {
       const box = g.scroller.getBoundingClientRect()
-      const step = g.y > box.bottom - EDGE ? 10 : g.y < box.top + EDGE ? -10 : 0
-      if (step) {
-        const before = g.scroller.scrollTop
-        g.scroller.scrollTop += step
-        if (g.scroller.scrollTop !== before) update(g)
-      }
+      nudge(g, g.scroller, 'scrollTop', g.y, box.top, box.bottom)
+    }
+    if (g.moved && axis === 'x') {
+      // the timeline also scrolls sideways; the pinned name column covers its left edge
+      const box = root.current.getBoundingClientRect()
+      const pinned = root.current.querySelector('[data-pinned]')?.offsetWidth || 0
+      nudge(g, root.current, 'scrollLeft', g.x, box.left + pinned, box.right)
     }
     g.frame = requestAnimationFrame(() => autoScroll(g))
   }
@@ -96,7 +119,7 @@ export default function useSlotDrag({ root, from, to, hourPx, today, onSlot, onC
 
   function finish(g) {
     const result = g.last
-    const { active, moved, kind, log, pointerType } = g
+    const { active, moved, kind, lane, log, pointerType } = g
     stop()
     if (!active) return // a quick tap: the click handlers take it from here
     // the browser still sends a click after a drag; it must not open the slot or add a second one
@@ -105,19 +128,19 @@ export default function useSlotDrag({ root, from, to, hourPx, today, onSlot, onC
       setTimeout(() => { swallowClick.current = false }, 50)
     }
     if (kind === 'create') {
-      latest.current.onSlot({ date: result.date, start: toTime(result.start), end: toTime(result.end) })
+      latest.current.onSlot({ date: result.date, start: toTime(result.start), end: toTime(result.end) }, lane)
       return
     }
     const next = { date: result.date, start: toTime(result.start), end: toTime(result.end) }
     if (moved && (next.date !== log.date || next.start !== log.start || next.end !== log.end)) latest.current.onChange(log, next)
   }
 
-  function begin(e, { kind, date, log }) {
+  function begin(e, { kind, date, lane, log }) {
     lastType.current = e.pointerType
     if (e.button !== 0 || gesture.current) return
-    const point = locate(e.clientX, e.clientY)
+    const point = locate(e.clientX, e.clientY, lane)
     const g = {
-      kind, date, log, id: e.pointerId, pointerType: e.pointerType,
+      kind, date, lane, log, id: e.pointerId, pointerType: e.pointerType,
       x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, active: false,
       anchor: kind === 'create' ? cellAt(point.minute) : 0,
       grab: log ? point.minute - toMin(log.start) : 0,
@@ -182,10 +205,11 @@ export default function useSlotDrag({ root, from, to, hourPx, today, onSlot, onC
   const clickAllowed = () => !swallowClick.current
 
   // touch screens: a short tap on empty time adds a one-hour slot (the mouse path is handled on pointer up)
-  function tapped(e, date) {
+  function tapped(e, date, lane) {
     if (lastType.current === 'mouse' || !clickAllowed()) return
-    const start = cellAt(locate(e.clientX, e.clientY).minute)
-    latest.current.onSlot({ date, start: toTime(start), end: toTime(Math.min(start + 60, max())) })
+    const start = cellAt(locate(e.clientX, e.clientY, lane).minute)
+    const slot = oneSlot(date, start, lane)
+    latest.current.onSlot({ date, start: toTime(slot.start), end: toTime(slot.end) }, lane)
   }
 
   return { drag, begin, tapped, clickAllowed }

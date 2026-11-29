@@ -193,45 +193,45 @@ export default function StaffPage() {
       <Modal open={showForm} onClose={() => setShowForm(false)} title={editId ? 'Edit Staff Member' : 'Add Staff Member'} wide>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
-            <FormField label="Full Name" required>
+            <FormField label="Full name" required>
               <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. Ravi Sharma" required />
             </FormField>
             <FormField label="Role" required>
               <Select value={form.role} onChange={e => setForm(f => ({ ...f, role: e.target.value }))} required>
-                <option value="">Select role…</option>
+                <option value="">Select role</option>
                 {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
               </Select>
             </FormField>
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <FormField label="Email" required>
-              <Input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="name@structflow.com" required />
+            <FormField label="Work email" required hint="They use this to sign in">
+              <Input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="e.g. name@structflow.com" required />
             </FormField>
-            <FormField label="Phone">
-              <Input value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} placeholder="+91 98765 43210" />
+            <FormField label="Phone" optional>
+              <Input value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} placeholder="e.g. +91 98765 43210" />
             </FormField>
           </div>
           <div className="grid grid-cols-3 gap-4">
             <FormField label="Department" required>
               <Select value={form.department} onChange={e => setForm(f => ({ ...f, department: e.target.value }))} required>
-                <option value="">Select…</option>
+                <option value="">Select department</option>
                 {DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}
               </Select>
             </FormField>
-            <FormField label="Hourly Rate (₹)" required>
-              <Input type="number" value={form.hourlyRate} onChange={e => setForm(f => ({ ...f, hourlyRate: e.target.value }))} placeholder="1200" required />
+            <FormField label="Hourly rate (₹)" required hint="Used for project cost">
+              <Input type="number" value={form.hourlyRate} onChange={e => setForm(f => ({ ...f, hourlyRate: e.target.value }))} placeholder="e.g. 1200" required />
             </FormField>
-            <FormField label="Monthly Salary (₹)" required>
-              <Input type="number" value={form.monthlySalary} onChange={e => setForm(f => ({ ...f, monthlySalary: e.target.value }))} placeholder="85000" required />
+            <FormField label="Monthly salary (₹)" required hint="Amount per month">
+              <Input type="number" value={form.monthlySalary} onChange={e => setForm(f => ({ ...f, monthlySalary: e.target.value }))} placeholder="e.g. 85000" required />
             </FormField>
           </div>
-          <FormField label="Join Date">
+          <FormField label="Joining date" optional>
             <Input type="date" value={form.joinDate} onChange={e => setForm(f => ({ ...f, joinDate: e.target.value }))} />
           </FormField>
-          <FormField label="Skills">
+          <FormField label="Skills" optional group hint="Select all that apply">
             <div className="flex gap-2 flex-wrap">
               {SKILL_OPTIONS.map(sk => (
-                <button key={sk} type="button" onClick={() => toggleSkill(sk)}
+                <button key={sk} type="button" aria-pressed={form.skills.includes(sk)} onClick={() => toggleSkill(sk)}
                   className={`h-8 px-3 text-2xs rounded-md border transition-colors ${form.skills.includes(sk) ? 'bg-brand-50 border-brand-300 text-brand-700 font-medium' : 'bg-surface-0 border-surface-200 text-surface-500 hover:border-surface-300'}`}
                 >{sk}</button>
               ))}
