@@ -3,17 +3,6 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 
 export const TYPE_HOURS = { design: 16, drafting: 12, review: 4, analysis: 16, estimation: 8, report: 8, 'site-visit': 6, coordination: 2 }
 
-export const TYPE_SKILLS = {
-  design: ['RCC Design', 'Steel Structures', 'Foundation Design', 'Seismic Design', 'Post-Tensioning'],
-  drafting: ['AutoCAD', 'Revit', 'Drafting', 'Detailing'],
-  review: ['Quality Control'],
-  analysis: ['STAAD Pro', 'ETABS', 'Seismic Design'],
-  estimation: ['Estimation'],
-  report: ['Documentation'],
-  'site-visit': ['Site Visits'],
-  coordination: ['Project Coordination', 'Client Management', 'Project Planning'],
-}
-
 const TYPE_PATTERNS = [
   ['site-visit', /\b(site\s?visit|site|inspection)\b/i],
   ['review', /\b(review|qc|check|checking|verify)\b/i],
@@ -144,16 +133,17 @@ export function parseTaskText(raw, { projects, staff, meId }, now = new Date()) 
   return { title, found }
 }
 
+// Who might take a job: people on the project first, then the department that does that kind of
+// work (drafting goes to Detailing), then whoever has the fewest open jobs.
 export function suggestAssignees({ type, projectId, projects, staff, tasks }, limit = 3) {
   const project = projects.find(p => p.id === projectId)
   const team = project ? new Set([project.managerId, ...(project.teamIds || [])]) : null
-  const skills = TYPE_SKILLS[type] || []
   return staff
-    .filter(s => s.status === 'active' && s.department !== 'Administration')
+    .filter(s => s.status === 'active' && s.department)
     .map(s => {
       const open = tasks.filter(t => t.assigneeId === s.id && t.status !== 'done').length
-      const skill = s.skills.filter(k => skills.includes(k)).length
-      return { s, score: skill * 3 + (team?.has(s.id) ? 2 : 0) - open * 0.5 }
+      const fits = type === 'drafting' ? s.department === 'Detailing' : s.department !== 'Detailing'
+      return { s, score: (fits ? 3 : 0) + (team?.has(s.id) ? 2 : 0) - open * 0.5 }
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)

@@ -2,7 +2,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import {
   LayoutDashboard, FolderKanban, ListTodo, Users, Clock, FileText, Milestone, BarChart3,
-  Settings, PanelLeftClose, PanelLeft, Palette, ExternalLink, Workflow,
+  Settings, PanelLeftClose, PanelLeft, Palette, ExternalLink, Workflow, Wallet,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { CountBadge } from './Badge'
@@ -72,32 +72,43 @@ export default function Sidebar() {
   const collapsed = storedCollapsed && isDesktop
   const toggle = useStore(s => s.toggleSidebar)
   const tasks = useStore(s => s.tasks)
-  const { isAdmin, staffId, myProjects } = useAccess()
+  const { isAdmin, isFinance, staffId, myProjects } = useAccess()
+  const requests = useStore(s => s.milestones.filter(m => m.paymentStatus === 'requested').length)
 
   const openTasks = tasks.filter(t => t.status !== 'done' && (isAdmin || t.assigneeId === staffId)).length
   const activeProjects = myProjects.filter(p => p.status === 'in-progress').length
 
-  const groups = [
+  const resources = { label: 'Resources', items: [{ to: '/files', icon: FileText, label: 'Files' }, ...(isAdmin && isDesktop ? [{ href: './design-system.html', icon: Palette, label: 'Design System' }] : [])] }
+  const groups = isFinance ? [
+    {
+      label: 'Finance',
+      items: [
+        { to: '/', icon: LayoutDashboard, label: 'Overview', end: true },
+        { to: '/projects', icon: FolderKanban, label: 'Projects' },
+        { to: '/milestones', icon: Wallet, label: 'Payments', count: requests },
+        { to: '/reports', icon: BarChart3, label: 'Reports' },
+      ],
+    },
+  ] : [
     {
       label: 'Workspace',
       items: [
         { to: '/', icon: LayoutDashboard, label: isAdmin ? 'Dashboard' : 'My Work', end: true },
         { to: '/projects', icon: FolderKanban, label: 'Projects', count: activeProjects },
-        ...(isAdmin ? [{ to: '/milestones', icon: Milestone, label: 'Milestones' }] : []),
+        { to: '/milestones', icon: Milestone, label: 'Milestones' },
         { to: '/jobs', icon: ListTodo, label: isAdmin ? 'Jobs' : 'My Jobs', count: openTasks },
         { to: '/time-log', icon: Clock, label: 'Time Log' },
       ],
     },
-    {
+    ...(isAdmin ? [{
       label: 'Management',
-      admin: true,
       items: [
         { to: '/staff', icon: Users, label: 'Staff' },
         { to: '/reports', icon: BarChart3, label: 'Reports' },
       ],
-    },
-    { label: 'Resources', items: [{ to: '/files', icon: FileText, label: 'Files' }, ...(isAdmin && isDesktop ? [{ href: './design-system.html', icon: Palette, label: 'Design System' }] : [])] },
-  ].filter(g => isAdmin || !g.admin)
+    }] : []),
+    resources,
+  ]
 
   return (
     <>

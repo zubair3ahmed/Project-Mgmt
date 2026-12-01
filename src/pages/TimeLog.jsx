@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarDays, ChevronLeft, ChevronRight, Clock, List, Lock, Plus, Pencil, Trash2 } from 'lucide-react'
+import { PhoneForwarded, CalendarDays, ChevronLeft, ChevronRight, Clock, List, Lock, Plus, Pencil, Trash2 } from 'lucide-react'
 import clsx from 'clsx'
 import Header from '../components/Header'
 import Avatar from '../components/Avatar'
@@ -8,6 +8,9 @@ import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
 import TimeCalendar from '../components/TimeCalendar'
 import TeamDayView from '../components/TeamDayView'
+import CallLog from '../components/CallLog'
+import MissedCallModal from '../components/MissedCallModal'
+import { jobLogs, callMinutes, formatMinutes } from '../lib/calls'
 import { Button, Select } from '../components/FormField'
 import useStore from '../store/useStore'
 import useQuickAdd from '../store/useQuickAdd'
@@ -58,8 +61,11 @@ export default function TimeLog() {
   const [who, setWho] = useState('all')
   const [which, setWhich] = useState('all')
   const [viewing, setViewing] = useState(null)
+  const [missed, setMissed] = useState(false)
 
-  const mine = isAdmin ? allLogs.filter(l => who === 'all' || l.staffId === who) : allLogs.filter(l => l.staffId === staffId)
+  const own = isAdmin ? allLogs.filter(l => who === 'all' || l.staffId === who) : allLogs.filter(l => l.staffId === staffId)
+  // job time slots fill the calendar; calls are counted on their own
+  const mine = jobLogs(own)
   const logs = mine.filter(l => which === 'all' || l.projectId === which)
   const usedProjects = projects.filter(p => mine.some(l => l.projectId === p.id))
   const colorOf = id => projectColor(projects, id)
@@ -72,26 +78,27 @@ export default function TimeLog() {
   const oneDay = teamView || isNarrow || span === 'day'
   const days = oneDay ? [date] : weekOf(date)
   const inRange = logs.filter(l => days.includes(l.date))
+  const calls = own.filter(l => l.type === 'call')
+  const callsInRange = calls.filter(l => days.includes(l.date))
   const total = totalHours(inRange)
   const latest = logs.map(l => l.date).filter(d => d <= todayISO()).sort().at(-1)
   const range = oneDay
     ? dayLabel(date, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })
     : `${dayLabel(days[0], { day: 'numeric', month: 'short' })} – ${dayLabel(days[6], { day: 'numeric', month: 'short', year: 'numeric' })}`
   const move = n => setDate(d => addDays(d, n * (oneDay ? 1 : 7)))
-  const people = staff.filter(s => s.status === 'active' && (s.department !== 'Administration' || logs.some(l => l.staffId === s.id && l.date === date)))
+  const people = staff.filter(s => s.status === 'active' && (s.department || logs.some(l => l.staffId === s.id && l.date === date)))
 
-  // staff add and edit their own slots; an admin can do the same for anyone. New time is only for active people.
-  const person = isAdmin && who !== 'all' ? staff.find(s => s.id === who) : null
+  // team members add and edit their own slots; the admin's time log is view only
   const canEdit = canLogAny
-  const canAdd = canLogAny && (!person || person.status === 'active')
-  const openEntry = log => (!closedEntry(log) ? logHours({ entry: log }) : setViewing(log))
+  const canAdd = canLogAny
+  const openEntry = log => (!isAdmin && !closedEntry(log) ? logHours({ entry: log }) : setViewing(log))
   // whose time it is: the slot's owner, the row dragged on, the person picked, or yourself
-  const bookings = (slot, rowId, log) => slotConflicts({ ...slot, staffId: log?.staffId || rowId || person?.id || staffId }, allLogs, log?.id)
+  const bookings = (slot, rowId, log) => slotConflicts({ ...slot, staffId: log?.staffId || rowId || staffId }, allLogs, log?.id)
   const taken = (slot, rowId, log) => bookings(slot, rowId, log).length > 0
   function addSlot(slot) {
     const booked = slot.start ? bookings(slot, slot.staffId) : []
     if (booked.length) { notifyBooked(booked); return }
-    logHours(person ? { ...slot, staffId: person.id } : slot)
+    logHours(slot)
   }
 
   // a slot dragged to a new time, day or length is saved at once, with Undo, when the new time is allowed
@@ -131,12 +138,15 @@ export default function TimeLog() {
     <div className="flex flex-col h-full">
       <Header
         title="Time Log"
-        subtitle={isAdmin ? 'See which job each person has in every time slot' : 'Your time slots, across all your projects'}
-        actions={canLogAny && <Button onClick={() => logHours(isAdmin && who !== 'all' ? { staffId: who } : {})}><Clock size={14} /> Log hours</Button>}
+        subtitle={isAdmin ? 'See which job each person has in every time slot, and their time on calls' : 'Your time slots and calls'}
+        actions={!isAdmin && <>
+          <Button variant="secondary" onClick={() => setMissed(true)}><PhoneForwarded size={14} /> Add a call</Button>
+          {canLogAny && <Button onClick={() => logHours()}><Clock size={14} /> Log hours</Button>}
+        </>}
       />
       <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
-        {!isAdmin && !hasProject && mine.length === 0 ? (
-          <EmptyState icon={Clock} title="No project allocated yet" description="Once your admin adds you to a project and gives you a job, you can log your time slots here." />
+        {!isAdmin && !hasProject && mine.length === 0 && calls.length === 0 ? (
+          <EmptyState icon={Clock} title="No project allocated yet" description="Once you are on a project with a job, you can log your time slots here. Calls can be logged at any time with Start call." />
         ) : (
           <>
             {!isAdmin && !canLogAny && (
@@ -167,7 +177,7 @@ export default function TimeLog() {
                   </div>
                   <h2 className="text-sm font-semibold text-surface-900" aria-live="polite">{range}</h2>
                   {!teamView && !isNarrow && <Segmented label="Calendar range" value={span} onChange={setSpan} options={[['day', 'Day'], ['week', 'Week']]} />}
-                  <p className="md:ml-auto text-sm text-surface-500"><b className="text-surface-900 font-mono">{total}h</b> logged</p>
+                  <p className="md:ml-auto text-sm text-surface-500"><b className="text-surface-900 font-mono">{total}h</b> on jobs · <b className="text-surface-900 font-mono">{formatMinutes(callMinutes(callsInRange))}</b> on calls</p>
                 </div>
 
                 {inRange.length === 0 && latest && !days.includes(latest) && (
@@ -179,21 +189,20 @@ export default function TimeLog() {
                 ) : (
                   <TimeCalendar days={days} entries={logs} onSlot={canAdd ? addSlot : undefined} onChange={canEdit ? changeSlot : undefined} onEntry={openEntry} taken={taken} />
                 )}
+                <CallLog entries={callsInRange} staff={staff} perPerson={isAdmin} period={range} editable={!isAdmin} />
                 <p className="text-xs text-surface-500">
-                  {!canAdd ? ''
-                    : teamView
-                      ? isNarrow
-                        ? 'Tap a person’s empty time to log it for them, or press and hold, then drag. Press and hold a slot to move it; drag its side to resize. One job per time slot. Select a name to see that person’s week.'
-                        : 'Drag across a person’s empty time to log it for them. Drag a slot to move it, or its left or right edge to resize. One job per time slot. Select a name to see their week. Esc cancels a drag.'
-                      : isNarrow
+                  {isAdmin ? teamView ? 'View only. Select a name to see that person’s week, or a slot for its details.' : 'View only. Select a slot for its details.'
+                    : !canAdd ? ''
+                    : isNarrow
                         ? 'Tap an empty time to log it, or press and hold, then drag. Press and hold a slot to move it; drag its bottom edge to resize. One job per time slot.'
                         : 'Drag across empty time to log it. Drag a slot to move it, or its top or bottom edge to resize. One job per time slot. Esc cancels a drag.'}
                 </p>
               </>
-            ) : logs.length === 0 ? (
+            ) : logs.length === 0 && calls.length === 0 ? (
               <EmptyState icon={Clock} title="No time logged yet" description="Time logged on the calendar or inside a job appears here, grouped by day." action={canLogAny ? { label: 'Log hours', icon: Plus, onClick: () => logHours() } : undefined} />
             ) : (
               <>
+                <CallLog entries={calls} staff={staff} perPerson={isAdmin} period="All dates" editable={!isAdmin} />
                 <section className="bg-surface-0 border border-surface-300 rounded-lg shadow-sm p-4" aria-label="Hours per day by project">
                   <h2 className="text-sm font-semibold text-surface-900">Hours per day</h2>
                   <p className="text-xs text-surface-500">Last {chart.length} days with time logged, split by project</p>
@@ -235,7 +244,7 @@ export default function TimeLog() {
                               <p className="text-xs text-surface-500 truncate"><span className="font-mono">{slotLabel(log)}</span> · {nameOf(log.projectId)}{isAdmin && member ? ` · ${member.name}` : ''}{log.description ? ` · ${log.description}` : ''}</p>
                             </div>
                             <span className="text-sm font-mono font-semibold text-surface-800 w-12 text-right shrink-0">{log.hours}h</span>
-                            {closedEntry(log) ? (
+                            {isAdmin ? null : closedEntry(log) ? (
                               <span className="w-[4.25rem] shrink-0 flex justify-end pr-2 text-surface-400" title="Completed project: this entry cannot be changed"><Lock size={13} /></span>
                             ) : (
                               <div className="flex gap-1 shrink-0">
@@ -255,6 +264,7 @@ export default function TimeLog() {
         )}
       </div>
 
+      <MissedCallModal open={missed} onClose={() => setMissed(false)} />
       <Modal open={!!viewing} onClose={() => setViewing(null)} title="Time slot">
         {viewing && (
           <div className="space-y-4">

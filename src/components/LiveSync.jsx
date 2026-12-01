@@ -16,8 +16,11 @@ function changesFor(user, before, after) {
     const mine = p => p.managerId === user.staffId || (p.teamIds || []).includes(user.staffId)
     const had = new Set(before.projects.filter(mine).map(p => p.id))
     after.projects.filter(p => mine(p) && !had.has(p.id)).forEach(p => msgs.push({ title: 'You were added to a project', detail: p.name, to: '/projects' }))
+  } else if (user.role === 'finance') {
+    const asked = new Set(before.milestones.filter(m => m.paymentStatus === 'requested').map(m => m.id))
+    after.milestones.filter(m => m.paymentStatus === 'requested' && !asked.has(m.id)).forEach(m => msgs.push({ title: 'New invoice request', detail: `${m.name} · ${after.projects.find(p => p.id === m.projectId)?.name || ''}`, to: '/' }))
   } else {
-    after.tasks.filter(t => known.has(t.id) && prev[t.id].status !== 'done' && t.status === 'done').forEach(t => msgs.push({ title: `${name(t.assigneeId)} finished a job`, detail: `${t.title}${t.paymentStatus === 'due' ? ' · payment is due' : ''}`, to: '/jobs' }))
+    after.tasks.filter(t => known.has(t.id) && prev[t.id].status !== 'done' && t.status === 'done').forEach(t => msgs.push({ title: `${name(t.assigneeId)} finished a job`, detail: t.title, to: '/jobs' }))
     after.tasks.filter(t => !known.has(t.id) && t.reporterId && t.reporterId !== user.staffId).forEach(t => msgs.push({ title: `${name(t.reporterId)} created a job`, detail: t.title, to: '/jobs' }))
   }
   return msgs

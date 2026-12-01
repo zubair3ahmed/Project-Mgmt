@@ -20,6 +20,8 @@ import useStore from '../store/useStore'
 import useToast from '../store/useToast'
 import { confirm } from '../store/useConfirm'
 import { useAccess, isClosed } from '../lib/access'
+import { HIDE_DONE_OPTIONS, isOldDone } from '../lib/doneJobs'
+import { sizeLabel } from '../lib/departments'
 
 const STATUS_LABELS = { 'backlog': 'Backlog', 'todo': 'To Do', 'in-progress': 'In Progress', 'review': 'Review', 'done': 'Done' }
 const STATUS_DOT = { 'backlog': 'bg-surface-300', 'todo': 'bg-surface-500', 'in-progress': 'bg-info', 'review': 'bg-warning', 'done': 'bg-success' }
@@ -47,7 +49,11 @@ export default function Tasks() {
   // jobs of a completed project are a record: no status changes, edits, deletes or new hours
   const closedJob = t => isClosed(allProjects.find(p => p.id === t?.projectId))
   const canEdit = t => !closedJob(t) && (isAdmin || t.assigneeId === staffId)
-  const canLog = t => !closedJob(t) && (isAdmin || t.assigneeId === staffId)
+  // time is logged by the person doing the job; the admin only views it
+  const canLog = t => !closedJob(t) && !isAdmin && t.assigneeId === staffId
+  const hideDoneDays = useStore(s => s.hideDoneDays)
+  const setHideDoneDays = useStore(s => s.setHideDoneDays)
+  const [showOld, setShowOld] = useState(false)
   const staff = useStore(s => s.staff)
   const updateTaskStatus = useStore(s => s.updateTaskStatus)
   const milestones = useStore(s => s.milestones)
@@ -68,7 +74,9 @@ export default function Tasks() {
     if (id) { setSelectedTask(id); setParams({}, { replace: true }) }
   }, [params, setParams])
 
-  const filtered = tasks.filter(t => (filterProject === 'all' || t.projectId === filterProject) && (filterStatus === 'all' || t.status === filterStatus))
+  const matching = tasks.filter(t => (filterProject === 'all' || t.projectId === filterProject) && (filterStatus === 'all' || t.status === filterStatus))
+  const oldDone = matching.filter(t => isOldDone(t, hideDoneDays))
+  const filtered = showOld ? matching : matching.filter(t => !oldDone.includes(t))
   // the board keeps only the chosen column when a status is picked
   const columns = filterStatus === 'all' ? TASK_STATUSES : [filterStatus]
   const filtering = filterProject !== 'all' || filterStatus !== 'all'
@@ -100,7 +108,7 @@ export default function Tasks() {
       <Header
         title={isAdmin ? 'Jobs' : 'My Jobs'}
         subtitle={isAdmin ? `${tasks.length} jobs across ${projects.length} projects` : `${tasks.length} assigned to you`}
-        actions={isAdmin && <Button variant="secondary" onClick={() => openAdd()}><Plus size={14} /> New Job</Button>}
+        actions={(isAdmin || writableProjects.length > 0) && <Button variant="secondary" onClick={() => openAdd()}><Plus size={14} /> New Job</Button>}
       />
 
       <div className="px-6 py-3 border-b border-surface-100 bg-surface-0 flex flex-wrap items-center gap-3">
@@ -115,8 +123,19 @@ export default function Tasks() {
           <option value="all">All statuses</option>
           {TASK_STATUSES.map(s => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
         </Select>
+        {isAdmin && (
+          <label className="flex items-center gap-2 text-xs text-surface-500">
+            Hide done jobs after
+            <Select size="sm" aria-label="Hide done jobs after" className="w-28" value={String(hideDoneDays)} onChange={e => { setHideDoneDays(Number(e.target.value)); setShowOld(false) }}>
+              {HIDE_DONE_OPTIONS.map(([v, l]) => <option key={v} value={String(v)}>{l}</option>)}
+            </Select>
+          </label>
+        )}
+        {oldDone.length > 0 && (
+          <p className="text-xs text-surface-500">{showOld ? `Showing ${oldDone.length} older done job${oldDone.length > 1 ? 's' : ''}` : `${oldDone.length} done job${oldDone.length > 1 ? 's' : ''} older than ${HIDE_DONE_OPTIONS.find(o => o[0] === hideDoneDays)?.[1]} hidden`} · <button type="button" onClick={() => setShowOld(v => !v)} className="font-semibold text-brand-700 hover:underline">{showOld ? 'Hide again' : 'Show'}</button></p>
+        )}
         {filtering && (
-          <p className="text-xs text-surface-500" aria-live="polite">{filtered.length} of {tasks.length} jobs · <button type="button" onClick={() => { setFilterProject('all'); setFilterStatus('all') }} className="font-semibold text-brand-700 hover:underline">Clear filters</button></p>
+          <p className="text-xs text-surface-500" aria-live="polite">{matching.length} of {tasks.length} jobs · <button type="button" onClick={() => { setFilterProject('all'); setFilterStatus('all') }} className="font-semibold text-brand-700 hover:underline">Clear filters</button></p>
         )}
         <div className="ml-auto flex items-center border border-surface-200 rounded-md overflow-hidden">
           <button onClick={() => setView('board')} className={`h-8 w-8 flex items-center justify-center transition-colors ${view === 'board' ? 'bg-surface-100 text-surface-700' : 'text-surface-400 hover:text-surface-600'}`}><LayoutGrid size={14} /></button>
@@ -127,13 +146,13 @@ export default function Tasks() {
       <div className="flex-1 overflow-auto p-6">
         {tasks.length === 0 ? (
           !isAdmin && !projects.some(p => !isClosed(p)) ? (
-            <EmptyState icon={ListTodo} title="No project allocated yet" description="Once your admin adds you to a project, your jobs appear here." />
+            <EmptyState icon={ListTodo} title="No project allocated yet" description="Create a project, or ask to be added to one. Your jobs then appear here." action={{ label: 'Go to projects', to: '/projects' }} />
           ) : (
             <EmptyState icon={ListTodo} title="No jobs yet"
               description="Jobs are the units of work your team picks up, each counting toward a milestone. Type one line like “Column schedule Prestige Towers @Amit !high due fri 8h” and the form fills itself."
               action={isAdmin || writableProjects.length > 0 ? { label: 'New job', icon: Plus, onClick: () => openAdd() } : undefined} />
           )
-        ) : filtered.length === 0 && view === 'list' ? (
+        ) : matching.length === 0 && view === 'list' ? (
           <p className="text-sm text-surface-500 text-center py-12">No jobs match these filters.</p>
         ) : view === 'board' ? (
           <div className="flex gap-4 h-full min-w-full w-max">
@@ -347,6 +366,14 @@ export function TaskDetail({ task, projects, staff, canEdit, canEditDetails = ca
         <div>
           <p className="text-xs text-surface-400 mb-1">Time Tracking</p>
           <p className="text-sm font-mono text-surface-700">{task.loggedHours || 0} / {task.estimatedHours || 0} hours</p>
+        </div>
+        <div>
+          <p className="text-xs text-surface-400 mb-1">Department</p>
+          <p className="text-sm text-surface-700">{task.department || '—'}</p>
+        </div>
+        <div>
+          <p className="text-xs text-surface-400 mb-1">Size</p>
+          <p className="text-sm text-surface-700">{sizeLabel(task) || '—'}</p>
         </div>
         <div>
           <p className="text-xs text-surface-400 mb-1">Created</p>

@@ -31,7 +31,8 @@ export const totalHours = logs => round(logs.reduce((n, l) => n + l.hours, 0))
 // The same person's entries that already hold part of this slot.
 export function slotConflicts(slot, logs, entryId) {
   if (!slot.start || !slot.end || toMin(slot.end) <= toMin(slot.start)) return []
-  return logs.filter(l => l.id !== entryId && l.staffId === slot.staffId && overlaps(l, slot))
+  const call = slot.type === 'call'
+  return logs.filter(l => l.id !== entryId && l.staffId === slot.staffId && (l.type === 'call') === call && overlaps(l, slot))
 }
 
 export const bookedMessage = (conflicts, tasks) =>

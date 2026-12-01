@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom'
 import { Plus, ArrowUpRight, Search, X, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import Header from '../components/Header'
+import CommercialsModal from '../components/CommercialsModal'
+import { IndianRupee } from 'lucide-react'
 import { formatMoney, currencyOf, toBase } from '../lib/money'
 import Tabs from '../components/Tabs'
 import { StatusBadge, PriorityBadge, CountBadge } from '../components/Badge'
@@ -21,11 +23,12 @@ const PROJECT_STATUSES = ['planning', 'in-progress', 'on-hold', 'completed']
 
 export default function Projects() {
   const allProjects = useStore(s => s.projects)
-  const { isAdmin, myProjects, user } = useAccess()
+  const { isAdmin, isFinance, isMember, myProjects, user, canWrite } = useAccess()
   const openProject = useQuickAdd(s => s.openProject)
   const milestones = useStore(s => s.milestones)
   const jobs = useStore(s => s.tasks)
-  const projects = isAdmin ? allProjects : myProjects
+  const projects = isAdmin || isFinance ? allProjects : myProjects
+  const [contract, setContract] = useState(null)
   const staff = useStore(s => s.staff)
   const clients = useStore(s => s.clients)
 
@@ -69,6 +72,7 @@ export default function Projects() {
       <Header
         title="Projects"
         subtitle={`${projects.length} projects`}
+        actions={!isFinance && <Button variant={isAdmin ? 'secondary' : 'primary'} onClick={openAdd}><Plus size={14} /> New project</Button>}
       />
       <div className="px-6 pt-4">
         <Tabs tabs={tabs} active={activeTab} onChange={setActiveTab} />
@@ -98,7 +102,7 @@ export default function Projects() {
           <option value="name">Sort: Name</option>
           <option value="progress">Sort: Progress</option>
           <option value="end">Sort: End date</option>
-          {isAdmin && <option value="value">Sort: Contract value</option>}
+          {isFinance && <option value="value">Sort: Contract value</option>}
         </Select>
         {activeFilters > 0 && (
           <Button variant="tertiary" size="sm" onClick={() => setF(prev => ({ ...NO_FILTERS, sort: prev.sort }))}>
@@ -120,8 +124,8 @@ export default function Projects() {
                 <th className="text-left px-4 py-3">Priority</th>
                 <th className="text-left px-4 py-3">Milestone progress</th>
                 <th className="text-left px-4 py-3">Team</th>
-                {isAdmin && <th className="text-left px-4 py-3">Contract</th>}
-                {!isAdmin && <th className="text-left px-4 py-3">Your access</th>}
+                {isFinance && <th className="text-left px-4 py-3">Contract</th>}
+                {isMember && <th className="text-left px-4 py-3">Your access</th>}
                 <th className="text-left px-4 py-3 w-20"></th>
               </tr>
             </thead>
@@ -140,11 +144,12 @@ export default function Projects() {
                     <td className="px-4 py-3"><PriorityBadge priority={p.priority} /></td>
                     <td className="px-4 py-3 w-52"><MilestoneProgress project={p} compact /></td>
                     <td className="px-4 py-3"><AvatarGroup people={team} /></td>
-                    {isAdmin && <td className="px-4 py-3 text-xs text-surface-600 font-mono">{formatMoney(p.contractValue, currencyOf(p))}</td>}
-                    {!isAdmin && <td className="px-4 py-3 text-xs text-surface-600 whitespace-nowrap">{accessLevel(p, user) === 'write' ? 'Can add jobs' : 'View only'}</td>}
+                    {isFinance && <td className="px-4 py-3 text-xs text-surface-600 font-mono whitespace-nowrap">{p.contractValue ? formatMoney(p.contractValue, currencyOf(p)) : 'Not added'}</td>}
+                    {isMember && <td className="px-4 py-3 text-xs text-surface-600 whitespace-nowrap">{accessLevel(p, user) === 'write' ? 'Can edit' : 'View only'}</td>}
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
-                        {isAdmin && !isClosed(p) && <button type="button" onClick={() => openProject(p)} aria-label={`Edit ${p.name}`} title="Edit project" className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-surface-100 text-surface-500"><Pencil size={14} /></button>}
+                        {isFinance && <button type="button" onClick={() => setContract(p)} aria-label={`Contract value for ${p.name}`} title="Contract value" className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-surface-100 text-surface-500"><IndianRupee size={13} /></button>}
+                        {!isFinance && canWrite(p.id) && <button type="button" onClick={() => openProject(p)} aria-label={`Edit ${p.name}`} title="Edit project" className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-surface-100 text-surface-500"><Pencil size={14} /></button>}
                         <Link to={`/projects/${p.id}`} aria-label={`Open ${p.name}`} className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-surface-100 text-surface-500">
                           <ArrowUpRight size={14} />
                         </Link>
@@ -157,8 +162,8 @@ export default function Projects() {
                 <tr><td colSpan={9} className="bg-surface-0">
                   {projects.length === 0 ? (
                     <EmptyState compact icon={FolderKanban} title="No projects yet"
-                      description={isAdmin ? 'A project holds its jobs, milestones, files and team. Type one line like “Prestige Tech Park Bangalore ₹2.5Cr 12 months” and the rest fills itself.' : 'You have not been added to a project yet. Your admin will add you, and it will appear here.'}
-                      action={isAdmin ? { label: 'New project', icon: Plus, onClick: openAdd } : undefined} />
+                      description={isFinance ? 'Projects appear here once the team creates them, ready for a contract value.' : 'A project holds its jobs, milestones, files and team. Type one line like “Prestige Tech Park Bangalore 12 months” and the rest fills itself.'}
+                      action={isFinance ? undefined : { label: 'New project', icon: Plus, onClick: openAdd }} />
                   ) : (
                     <EmptyState compact icon={SearchX} title="No projects match" description="Try a different search, or clear the filters to see everything."
                       secondary={{ label: 'Clear filters', onClick: () => { setF(NO_FILTERS); setActiveTab('all') } }} />
@@ -169,7 +174,7 @@ export default function Projects() {
           </table>
         </div>
       </div>
-
+      <CommercialsModal project={contract} onClose={() => setContract(null)} />
     </div>
   )
 }

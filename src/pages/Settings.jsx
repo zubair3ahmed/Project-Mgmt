@@ -43,13 +43,6 @@ export default function Settings() {
               <FormField label="Industry">
                 <Input placeholder="e.g. Structural engineering" value={org.industry} onChange={e => setOrg(o => ({ ...o, industry: e.target.value }))} />
               </FormField>
-              <FormField label="Default currency">
-                <Select value={org.currency} onChange={e => setOrg(o => ({ ...o, currency: e.target.value }))}>
-                  <option value="INR">₹ INR (Indian Rupee)</option>
-                  <option value="USD">$ USD (US Dollar)</option>
-                  <option value="GBP">£ GBP (British Pound)</option>
-                </Select>
-              </FormField>
             </div>
           </section>
           )}

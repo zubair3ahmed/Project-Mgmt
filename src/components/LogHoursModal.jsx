@@ -38,7 +38,7 @@ export default function LogHoursModal({ open, preset, onClose }) {
 
   // staff log against their own jobs; an admin can log against any job
   const closedIds = new Set(projects.filter(isClosed).map(p => p.id))
-  const loggable = tasks.filter(t => (entry || !closedIds.has(t.projectId)) && (isAdmin ? true : t.assigneeId === staffId && myProjectIds.has(t.projectId)))
+  const loggable = tasks.filter(t => (entry || !closedIds.has(t.projectId)) && t.assigneeId === staffId && myProjectIds.has(t.projectId))
   const projectOptions = projects.filter(p => loggable.some(t => t.projectId === p.id))
   const jobOptions = loggable.filter(t => t.projectId === form.projectId)
   const { conflicts } = checkSlot(form, timeLogs, entry?.id)

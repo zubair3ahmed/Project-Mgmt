@@ -90,7 +90,7 @@ export default function Backend() {
 
       <div id="backend-auth" className="scroll-mt-20"><Sub title="Authentication and roles">
         <div className="rounded-lg border border-surface-300 bg-surface-0 p-5 text-sm text-surface-600 flex flex-col gap-2">
-          <p><code className="font-mono text-xs">POST /auth/login</code> with <code className="font-mono text-xs">{'{ email, password, as }'}</code> where <code className="font-mono text-xs">as</code> is <code className="font-mono text-xs">admin</code> or <code className="font-mono text-xs">member</code> (the tab on the sign-in page). Return <code className="font-mono text-xs">{'{ token, user }'}</code> and send the token as a Bearer header.</p>
+          <p><code className="font-mono text-xs">POST /auth/login</code> with <code className="font-mono text-xs">{'{ email, password, as }'}</code> where <code className="font-mono text-xs">as</code> is <code className="font-mono text-xs">admin</code>, <code className="font-mono text-xs">finance</code> or <code className="font-mono text-xs">member</code> (the tab on the sign-in page). Return <code className="font-mono text-xs">{'{ token, user }'}</code> and send the token as a Bearer header.</p>
           <p>Error codes the sign-in page already handles: <code className="font-mono text-xs">401</code> wrong credentials, <code className="font-mono text-xs">403 WRONG_ROLE</code>, <code className="font-mono text-xs">403 ACCOUNT_DISABLED</code>, <code className="font-mono text-xs">429</code> too many attempts, and network failures.</p>
         </div>
       </Sub></div>
@@ -98,8 +98,8 @@ export default function Backend() {
       <div id="backend-permissions" className="scroll-mt-20"><Sub title="Permissions">
         <div className="rounded-lg border border-surface-300 bg-surface-0 overflow-hidden">
           <table className="data-table w-full text-sm">
-            <thead><tr><th className="text-left px-4 py-3 w-48">Resource</th><th className="text-left px-4 py-3">Admin</th><th className="text-left px-4 py-3">Team member</th></tr></thead>
-            <tbody>{PERMISSIONS.map(p => <tr key={p.resource}><td className="px-4 py-3 font-medium text-surface-800">{p.resource}</td><td className="px-4 py-3 text-surface-600">{p.admin}</td><td className="px-4 py-3 text-surface-600">{p.member}</td></tr>)}</tbody>
+            <thead><tr><th className="text-left px-4 py-3 w-48">Resource</th><th className="text-left px-4 py-3">Admin</th><th className="text-left px-4 py-3">Finance</th><th className="text-left px-4 py-3">Team member</th></tr></thead>
+            <tbody>{PERMISSIONS.map(p => <tr key={p.resource}><td className="px-4 py-3 font-medium text-surface-800">{p.resource}</td><td className="px-4 py-3 text-surface-600">{p.admin}</td><td className="px-4 py-3 text-surface-600">{p.finance || 'No access.'}</td><td className="px-4 py-3 text-surface-600">{p.member}</td></tr>)}</tbody>
           </table>
         </div>
       </Sub></div>

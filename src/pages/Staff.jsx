@@ -10,15 +10,15 @@ import { StatusBadge, Tag } from '../components/Badge'
 import Modal from '../components/Modal'
 import { FormField, Input, Select, Button, Textarea } from '../components/FormField'
 import useStore from '../store/useStore'
-import { staffBreakdown, formatINR } from '../lib/attribution'
+import { DEPARTMENTS } from '../lib/departments'
+import { FINANCE_ROLE } from '../lib/roles'
+import { jobLogs, callMinutes, formatMinutes } from '../lib/calls'
 import { confirm } from '../store/useConfirm'
 import useToast from '../store/useToast'
 
-const ROLES = ['Senior Structural Engineer', 'Structural Engineer', 'Junior Engineer', 'Team Lead', 'Project Manager', 'CAD Technician', 'Admin & Accounts']
-const DEPARTMENTS = ['Engineering', 'Management', 'Drafting', 'Administration']
-const SKILL_OPTIONS = ['RCC Design', 'Steel Structures', 'Foundation Design', 'AutoCAD', 'STAAD Pro', 'ETABS', 'Revit', 'Drafting', 'Detailing', 'Site Visits', 'Project Planning', 'Client Management', 'Quality Control', 'Project Coordination', 'Estimation', 'Seismic Design', 'Post-Tensioning', 'Invoicing', 'Payroll', 'Documentation']
+const ROLES = ['Senior Structural Engineer', 'Structural Engineer', 'Junior Engineer', 'Team Lead', 'Project Manager', 'CAD Technician', FINANCE_ROLE]
 
-const emptyForm = { name: '', email: '', phone: '', role: '', department: '', hourlyRate: '', monthlySalary: '', joinDate: '', skills: [] }
+const emptyForm = { name: '', email: '', phone: '', role: '', department: '', hourlyRate: '', monthlySalary: '', joinDate: '' }
 
 export default function StaffPage() {
   const staff = useStore(s => s.staff)
@@ -37,6 +37,7 @@ export default function StaffPage() {
   const [showForm, setShowForm] = useState(false)
   const [editId, setEditId] = useState(null)
   const [form, setForm] = useState(emptyForm)
+  const [error, setError] = useState('')
   const [filter, setFilter] = useState('all')
 
   const person = selected ? staff.find(s => s.id === selected) : null
@@ -46,12 +47,13 @@ export default function StaffPage() {
     const t = tasks.filter(t => t.assigneeId === staffId)
     const completed = t.filter(t => t.status === 'done').length
     const inProgress = t.filter(t => t.status === 'in-progress').length
-    const totalHours = timeLogs.filter(l => l.staffId === staffId).reduce((s, l) => s + l.hours, 0)
+    const totalHours = jobLogs(timeLogs).filter(l => l.staffId === staffId).reduce((s, l) => s + l.hours, 0)
     return { tasks: t.length, completed, inProgress, totalHours }
   }
 
   function openAddForm() {
     setForm(emptyForm)
+    setError('')
     setEditId(null)
     setShowForm(true)
   }
@@ -61,8 +63,9 @@ export default function StaffPage() {
       name: person.name, email: person.email, phone: person.phone,
       role: person.role, department: person.department,
       hourlyRate: String(person.hourlyRate), monthlySalary: String(person.monthlySalary),
-      joinDate: person.joinDate, skills: [...person.skills],
+      joinDate: person.joinDate,
     })
+    setError('')
     setEditId(person.id)
     setSelected(null)
     setShowForm(true)
@@ -70,7 +73,9 @@ export default function StaffPage() {
 
   function handleSubmit(e) {
     e.preventDefault()
-    const data = { ...form, hourlyRate: Number(form.hourlyRate), monthlySalary: Number(form.monthlySalary) }
+    const finance = form.role === FINANCE_ROLE
+    if (!finance && !form.department) { setError('Select the department.'); return }
+    const data = { ...form, department: finance ? '' : form.department, hourlyRate: Number(form.hourlyRate), monthlySalary: Number(form.monthlySalary) }
     if (editId) {
       updateStaff(editId, data)
     } else {
@@ -112,13 +117,6 @@ export default function StaffPage() {
     })
   }
 
-  function toggleSkill(skill) {
-    setForm(f => ({
-      ...f,
-      skills: f.skills.includes(skill) ? f.skills.filter(s => s !== skill) : [...f.skills, skill],
-    }))
-  }
-
   return (
     <div className="flex flex-col h-full">
       <Header
@@ -157,10 +155,8 @@ export default function StaffPage() {
                       <p className="text-sm font-semibold text-surface-900">{s.name}</p>
                       <StatusBadge status={s.status} />
                     </div>
-                    <p className="text-xs text-surface-400 mt-1">{s.role} · {s.department}</p>
-                    <div className="flex gap-1 mt-2 flex-wrap">
-                      {s.skills.slice(0, 3).map(sk => <Tag key={sk}>{sk}</Tag>)}
-                    </div>
+                    <p className="text-xs text-surface-400 mt-1">{s.role}</p>
+                    {s.department && <div className="mt-2"><Tag>{s.department}</Tag></div>}
                   </div>
                 </div>
                 <div className="grid grid-cols-4 gap-3 mt-4 pt-3 border-t border-surface-50">
@@ -212,8 +208,8 @@ export default function StaffPage() {
             </FormField>
           </div>
           <div className="grid grid-cols-3 gap-4">
-            <FormField label="Department" required>
-              <Select value={form.department} onChange={e => setForm(f => ({ ...f, department: e.target.value }))} required>
+            <FormField label="Department" required={form.role !== FINANCE_ROLE} hint={form.role === FINANCE_ROLE ? 'Finance is not in a department' : 'Decides which dashboard tab they appear in'}>
+              <Select value={form.role === FINANCE_ROLE ? '' : form.department} disabled={form.role === FINANCE_ROLE} onChange={e => { setError(''); setForm(f => ({ ...f, department: e.target.value })) }}>
                 <option value="">Select department</option>
                 {DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}
               </Select>
@@ -228,15 +224,7 @@ export default function StaffPage() {
           <FormField label="Joining date" optional>
             <Input type="date" value={form.joinDate} onChange={e => setForm(f => ({ ...f, joinDate: e.target.value }))} />
           </FormField>
-          <FormField label="Skills" optional group hint="Select all that apply">
-            <div className="flex gap-2 flex-wrap">
-              {SKILL_OPTIONS.map(sk => (
-                <button key={sk} type="button" aria-pressed={form.skills.includes(sk)} onClick={() => toggleSkill(sk)}
-                  className={`h-8 px-3 text-2xs rounded-md border transition-colors ${form.skills.includes(sk) ? 'bg-brand-50 border-brand-300 text-brand-700 font-medium' : 'bg-surface-0 border-surface-200 text-surface-500 hover:border-surface-300'}`}
-                >{sk}</button>
-              ))}
-            </div>
-          </FormField>
+          {error && <p className="text-xs text-danger" role="alert">{error}</p>}
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={() => setShowForm(false)}>Cancel</Button>
             <Button type="submit">{editId ? 'Save Changes' : 'Add Member'}</Button>
@@ -250,16 +238,13 @@ export default function StaffPage() {
 function StaffDetail({ person, tasks: allTasks, timeLogs, staff, onEdit, onToggleStatus }) {
   const assignedTasks = allTasks.filter(t => t.assigneeId === person.id)
   const completed = assignedTasks.filter(t => t.status === 'done').length
-  const totalHours = timeLogs.filter(l => l.staffId === person.id).reduce((s, l) => s + l.hours, 0)
+  const totalHours = jobLogs(timeLogs).filter(l => l.staffId === person.id).reduce((s, l) => s + l.hours, 0)
+  const onCalls = callMinutes(timeLogs.filter(l => l.staffId === person.id))
   const totalEstimated = assignedTasks.reduce((s, t) => s + (t.estimatedHours || 0), 0)
   const utilization = totalEstimated > 0 ? Math.round((totalHours / totalEstimated) * 100) : 0
-  const totalCost = totalHours * person.hourlyRate
   const completionRate = assignedTasks.length > 0 ? Math.round((completed / assignedTasks.length) * 100) : 0
   const projects = useStore(s => s.projects)
   const projectIds = [...new Set(assignedTasks.map(t => t.projectId))]
-  const milestones = useStore(s => s.milestones)
-  const money = staffBreakdown(person, { projects, timeLogs, milestones })
-  const maxHours = Math.max(1, ...money.rows.map(r => r.hours))
 
   return (
     <div className="space-y-6">
@@ -268,7 +253,7 @@ function StaffDetail({ person, tasks: allTasks, timeLogs, staff, onEdit, onToggl
           <Avatar name={person.name} size="lg" interactive={false} />
           <div>
             <p className="text-base font-semibold text-surface-900">{person.name}</p>
-            <p className="text-sm text-surface-500">{person.role} · {person.department}</p>
+            <p className="text-sm text-surface-500">{[person.role, person.department].filter(Boolean).join(' · ')}</p>
             <div className="flex items-center gap-4 mt-2 text-xs text-surface-400">
               <span className="flex items-center gap-1"><Mail size={12} /> {person.email}</span>
               <span className="flex items-center gap-1"><Phone size={12} /> {person.phone}</span>
@@ -287,7 +272,7 @@ function StaffDetail({ person, tasks: allTasks, timeLogs, staff, onEdit, onToggl
         {[
           { label: 'Completion Rate', value: `${completionRate}%` },
           { label: 'Total Hours', value: `${totalHours}h` },
-          { label: 'Cost to Date', value: `₹${(totalCost / 1000).toFixed(0)}K` },
+          { label: 'Time on Calls', value: formatMinutes(onCalls) },
           { label: 'Utilization', value: `${utilization}%` },
         ].map(({ label, value }) => (
           <div key={label} className="bg-surface-50 border border-surface-300 rounded-lg p-3">
@@ -295,72 +280,6 @@ function StaffDetail({ person, tasks: allTasks, timeLogs, staff, onEdit, onToggl
             <p className="text-xl font-bold text-surface-900 font-mono">{value}</p>
           </div>
         ))}
-      </div>
-
-      <section aria-labelledby={`money-${person.id}`} className="border border-surface-300 rounded-lg overflow-hidden">
-        <div className="flex items-baseline justify-between px-4 pt-3">
-          <h3 id={`money-${person.id}`} className="text-sm font-semibold text-surface-900">Time, revenue and profit</h3>
-          <span className="text-2xs text-surface-400">Paid milestones only</span>
-        </div>
-        <div className="grid grid-cols-3 gap-3 p-4">
-          <div>
-            <p className="text-2xs text-surface-400">Revenue generated</p>
-            <p className="text-xl font-bold font-mono text-surface-900">{formatINR(money.revenue)}</p>
-          </div>
-          <div>
-            <p className="text-2xs text-surface-400">Profit contributed</p>
-            <p className={`text-xl font-bold font-mono ${money.profit >= 0 ? 'text-success-dark' : 'text-danger-dark'}`}>{formatINR(money.profit)}</p>
-          </div>
-          <div>
-            <p className="text-2xs text-surface-400">Earns per hour</p>
-            <p className="text-xl font-bold font-mono text-surface-900">{formatINR(money.revenuePerHour)}</p>
-            <p className="text-2xs text-surface-400">costs ₹{person.hourlyRate.toLocaleString('en-IN')}/h</p>
-          </div>
-        </div>
-        {money.rows.length > 0 ? (
-          <table className="w-full text-sm border-t border-surface-300">
-            <thead>
-              <tr className="text-2xs text-surface-400 bg-surface-50">
-                <th className="text-left font-medium px-4 py-2">Project</th>
-                <th className="text-left font-medium px-2 py-2">Hours</th>
-                <th className="text-right font-medium px-2 py-2">Share</th>
-                <th className="text-right font-medium px-2 py-2">Cost</th>
-                <th className="text-right font-medium px-2 py-2">Revenue</th>
-                <th className="text-right font-medium px-4 py-2">Profit</th>
-              </tr>
-            </thead>
-            <tbody>
-              {money.rows.map(r => (
-                <tr key={r.projectId} className="border-t border-surface-200">
-                  <td className="px-4 py-2">
-                    <p className="text-surface-800 truncate max-w-[180px]">{r.project.name}</p>
-                    {!r.billed && <p className="text-2xs text-warning-dark">Not invoiced yet</p>}
-                  </td>
-                  <td className="px-2 py-2">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-surface-700 w-8">{r.hours}h</span>
-                      <span className="h-1.5 rounded bg-primary" style={{ width: `${Math.max(6, (r.hours / maxHours) * 56)}px` }} aria-hidden="true" />
-                    </div>
-                  </td>
-                  <td className="px-2 py-2 text-right font-mono text-surface-500">{Math.round(r.share * 100)}%</td>
-                  <td className="px-2 py-2 text-right font-mono text-surface-600">{formatINR(r.cost)}</td>
-                  <td className="px-2 py-2 text-right font-mono text-surface-800">{formatINR(r.revenue)}</td>
-                  <td className={`px-4 py-2 text-right font-mono font-semibold ${r.profit >= 0 ? 'text-success-dark' : 'text-danger-dark'}`}>{formatINR(r.profit)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <p className="px-4 pb-4 text-sm text-surface-500">No hours logged yet, so there is nothing to attribute.</p>
-        )}
-        <p className="px-4 py-2 text-2xs text-surface-400 border-t border-surface-200 bg-surface-50">
-          Revenue is split by each person’s share of logged hours on a project.{money.unbilledHours > 0 ? ` ${money.unbilledHours}h sit on work that hasn’t been invoiced yet.` : ''}
-        </p>
-      </section>
-
-      <div>
-        <p className="text-xs text-surface-400 mb-2">Skills</p>
-        <div className="flex gap-2 flex-wrap">{person.skills.map(sk => <Tag key={sk}>{sk}</Tag>)}</div>
       </div>
 
       <div>

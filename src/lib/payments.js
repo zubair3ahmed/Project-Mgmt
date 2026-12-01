@@ -1,11 +1,12 @@
 // Money lives on the milestone, never on a task (per the product brief): each milestone carries a
-// weightage % of the contract value, and completing it raises the client payment request.
-// Tasks only say which milestone they count toward.
+// weightage % of the contract value. Staff plan milestones; only finance handles amounts.
+// When the work is done the staff raise an invoice request, and finance invoices and records payment.
+// Every payment step is a manual action.
 
-export const PAYMENT_MODES = [
-  ['auto', 'Automatic', 'When the last job is done, the payment request is sent straight away.'],
-  ['manual', 'Manual', 'When the last job is done, it waits as "Ready to invoice" for an admin to approve.'],
-]
+export const PAYMENT_STATUSES = ['pending', 'ready', 'requested', 'invoiced', 'paid']
+export const PAYMENT_LABEL = { pending: 'Not yet earned', ready: 'Ready to raise', requested: 'Invoice requested', invoiced: 'Invoiced', paid: 'Paid' }
+// once invoiced, the amount and the milestone are fixed
+export const isBilled = m => m.paymentStatus === 'invoiced' || m.paymentStatus === 'paid'
 
 // Predefined milestones taken from the client's six delivery stages. Weights add up to 100.
 export const STAGE_TEMPLATE = [

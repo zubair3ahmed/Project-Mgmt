@@ -3,7 +3,7 @@ import { ArrowRight, Mail } from 'lucide-react'
 import Modal from './Modal'
 import Avatar from './Avatar'
 import { Button } from './FormField'
-import { CountBadge, StatusBadge, Tag } from './Badge'
+import { CountBadge, StatusBadge } from './Badge'
 import usePerson from '../store/usePerson'
 import useStore from '../store/useStore'
 import { useAccess } from '../lib/access'
@@ -56,7 +56,7 @@ export default function PersonDialog() {
           <Avatar name={person.name} size="xl" interactive={false} />
           <div className="min-w-0">
             <p className="text-lg font-semibold text-surface-900">{person.name}</p>
-            <p className="text-sm text-surface-500">{person.role} · {person.department}</p>
+            <p className="text-sm text-surface-500">{[person.role, person.department].filter(Boolean).join(' · ')}</p>
             <a href={`mailto:${person.email}`} className="mt-1 inline-flex items-center gap-1.5 text-sm text-brand-700 hover:underline"><Mail size={14} /> {person.email}</a>
           </div>
         </div>
@@ -66,13 +66,6 @@ export default function PersonDialog() {
           <Stat label="In progress" value={inProgress} />
           <Stat label="Completed" value={done} />
         </div>
-
-        {person.skills?.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <p className="text-sm font-semibold text-surface-800">Skills</p>
-            <div className="flex flex-wrap gap-2">{person.skills.map(s => <Tag key={s}>{s}</Tag>)}</div>
-          </div>
-        )}
 
         {projects.length > 0 && (
           <div className="flex flex-col gap-2">

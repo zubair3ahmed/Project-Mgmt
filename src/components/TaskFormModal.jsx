@@ -11,6 +11,7 @@ import { DropZone, AttachmentList } from './Attachments'
 import { useAccess, isClosed } from '../lib/access'
 import { addDays, iso, parseTaskText, suggestAssignees, TYPE_HOURS } from '../lib/smartTask'
 import { milestoneProgress } from '../lib/payments'
+import { DEPARTMENTS, needsSqft, needsTonnage } from '../lib/departments'
 
 const TYPES = [
   ['design', 'Design'], ['drafting', 'Drafting'], ['review', 'Review / QC'], ['analysis', 'Analysis'],
@@ -22,7 +23,10 @@ const AUTO_KEYS = ['projectId', 'assigneeId', 'priority', 'dueDate', 'estimatedH
 const DEFAULTS = {
   raw: '', projectId: '', assigneeId: '', reporterId: '', type: 'design', priority: 'medium', status: 'backlog',
   dueDate: '', estimatedHours: '', tags: '', description: '', milestoneId: '',
+  clientId: '', department: '', sqft: '', tonnage: '',
 }
+// projects saved before a client was required are listed under this choice
+const NO_CLIENT = 'none'
 
 let lastProjectId = ''
 
@@ -52,6 +56,8 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
   const staff = useStore(s => s.staff)
   const tasks = useStore(s => s.tasks)
   const allMilestones = useStore(s => s.milestones)
+  const clients = useStore(s => s.clients)
+  const clientKey = p => (clients.some(c => c.id === p?.clientId) ? p.clientId : NO_CLIENT)
   const addTask = useStore(s => s.addTask)
   const updateTask = useStore(s => s.updateTask)
   const addAttachments = useStore(s => s.addAttachments)
@@ -89,6 +95,11 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
     if (!touched.current.has('reporterId')) {
       n.reporterId = isAdmin ? (projects.find(p => p.id === n.projectId)?.managerId || '') : staffId
     }
+    // the client follows the project, however the project was chosen
+    const chosen = projects.find(p => p.id === n.projectId)
+    if (chosen) n.clientId = clientKey(chosen)
+    // a job belongs to its assignee's department unless someone picks another
+    if (!touched.current.has('department')) n.department = staff.find(s => s.id === n.assigneeId)?.department || ''
     return n
   }
 
@@ -105,7 +116,8 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
         raw: task.title, projectId: task.projectId, assigneeId: task.assigneeId, reporterId: task.reporterId || '',
         type: task.type, priority: task.priority, status: task.status, dueDate: task.dueDate || '',
         estimatedHours: String(task.estimatedHours || ''), tags: (task.tags || []).join(', '), description: task.description || '',
-        milestoneId: task.milestoneId || '',
+        milestoneId: task.milestoneId || '', clientId: clientKey(projects.find(p => p.id === task.projectId)),
+        department: task.department || '', sqft: String(task.sqft || ''), tonnage: String(task.tonnage || ''),
       })
       setMore(true)
     } else {
@@ -137,11 +149,11 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
   const nameOf = id => staff.find(s => s.id === id)?.name
   const assumed = editing ? [] : [
     isAuto('projectId') && !found.projectId && { key: 'projectId', label: 'Project', value: projects.find(p => p.id === form.projectId)?.name, why: defaultProjectId ? 'The project you are filtering by.' : 'The last project you used.' },
-    isAdmin && isAuto('assigneeId') && found.assigneeId === undefined && { key: 'assigneeId', label: 'Assignee', value: nameOf(form.assigneeId), why: `Best fit for ${typeLabel} work: matching skills, fewest open jobs.` },
+    isAdmin && isAuto('assigneeId') && found.assigneeId === undefined && { key: 'assigneeId', label: 'Assignee', value: nameOf(form.assigneeId), why: `Best fit for ${typeLabel} work: on the project, right department, fewest open jobs.` },
     isAuto('estimatedHours') && found.estimatedHours === undefined && { key: 'estimatedHours', label: 'Estimate', value: `${form.estimatedHours}h`, why: `Typical for ${typeLabel} jobs.` },
     isAuto('reporterId') && { key: 'reporterId', label: 'Reporter', value: nameOf(form.reporterId), why: 'The project manager is the default reporter.' },
   ].filter(Boolean).map(a => ({ ...a, onUndo: () => setField(a.key, '') }))
-  const notes = projectUnclear ? ["I couldn't tell which project this belongs to. Pick one below."] : []
+  const notes = projectUnclear ? ["I couldn't tell which project this belongs to. Pick one above."] : []
   const starterProject = projects.find(p => p.id === form.projectId) || projects[0]
   const starters = !editing && !form.raw.trim() && starterProject ? [
     `Drawings for ${starterProject.name}${isAdmin && suggestions[0] ? ' @' + suggestions[0].name.split(' ')[0] : ''} due fri`,
@@ -155,6 +167,15 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
     setErrors(e => ({ ...e, [key]: undefined }))
   }
 
+  // choosing a client narrows the projects, and drops a project that belongs to someone else
+  function setClient(clientId) {
+    touched.current.add('clientId')
+    const keep = projects.some(p => p.id === form.projectId && clientKey(p) === clientId)
+    if (!keep) touched.current.add('projectId')
+    setForm(f => ({ ...autofill({ ...f, clientId, ...(keep ? {} : { projectId: '', milestoneId: '' }) }), clientId }))
+    setErrors(e => ({ ...e, clientId: undefined }))
+  }
+
   function onTitle(e) {
     const raw = e.target.value
     setForm(f => (editing ? { ...f, raw } : autofill({ ...f, raw })))
@@ -165,9 +186,13 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
     e?.preventDefault()
     const title = editing ? form.raw.trim() : (parsed.title || form.raw.trim())
     const errs = {}
-    if (!title) errs.raw = 'Give the job a title'
+    if (!form.clientId) errs.clientId = 'Pick the client'
     if (!form.projectId) errs.projectId = 'Pick a project'
+    if (!title) errs.raw = 'Give the job a title'
     if (!form.assigneeId) errs.assigneeId = 'Pick an assignee'
+    if (!form.department) errs.department = 'Pick the department'
+    if (needsSqft(form.department) && !(Number(form.sqft) > 0)) errs.sqft = 'Add the square feet'
+    if (needsTonnage(form.department) && !(Number(form.tonnage) > 0)) errs.tonnage = 'Add the tonnage'
     setErrors(errs)
     if (Object.keys(errs).length) return
 
@@ -177,6 +202,7 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
       dueDate: form.dueDate, estimatedHours: Number(form.estimatedHours) || 0,
       tags: form.tags ? form.tags.split(',').map(t => t.trim()).filter(Boolean) : [],
       milestoneId: ms ? ms.id : undefined,
+      department: form.department, sqft: Number(form.sqft) || undefined, tonnage: Number(form.tonnage) || undefined,
     }
     if (editing) {
       updateTask(task.id, data)
@@ -198,7 +224,7 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
     if (another) {
       fromText.current = new Set()
       touched.current = new Set(['projectId'])
-      setForm(autofill({ ...DEFAULTS, status: form.status, projectId: form.projectId }))
+      setForm(autofill({ ...DEFAULTS, status: form.status, projectId: form.projectId, clientId: form.clientId }))
       setCreated(c => c + 1)
       setAttachments([])
     } else {
@@ -218,7 +244,7 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
   }
 
   const today = iso(new Date())
-  const activeStaff = staff.filter(s => s.status === 'active')
+  const activeStaff = staff.filter(s => s.status === 'active' && s.role !== 'Finance & Accounts')
 
   const footer = (
     <>
@@ -242,6 +268,24 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
         onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') submit(e) }}
         className="flex flex-col gap-5"
       >
+        <div className="grid grid-cols-2 gap-4">
+          <FormField label="Client" required hint="Pick the client first to shorten the project list">
+            <Select value={form.clientId} onChange={e => setClient(e.target.value)} className={errors.clientId && 'border-danger'}>
+              <option value="">Select client</option>
+              {clients.filter(c => projects.some(p => p.clientId === c.id)).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {projects.some(p => clientKey(p) === NO_CLIENT) && <option value={NO_CLIENT}>No client</option>}
+            </Select>
+            {errors.clientId && <p className="text-xs text-danger">{errors.clientId}</p>}
+          </FormField>
+          <FormField label="Project" required tag={projectUnclear ? <AutoTag state="review" why="Not detected in your text" /> : isAuto('projectId') ? <AutoTag why={found.projectId ? 'Matched the project name in your text' : (defaultProjectId ? 'The project you are filtering by' : 'The last project you used')} /> : null}>
+            <Select value={form.projectId} onChange={e => setField('projectId', e.target.value)} className={errors.projectId && 'border-danger'}>
+              <option value="">Select project</option>
+              {projects.filter(p => !form.clientId || clientKey(p) === form.clientId).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </Select>
+            {errors.projectId && <p className="text-xs text-danger">{errors.projectId}</p>}
+          </FormField>
+        </div>
+
         <FormField label="Job title" required hint={editing ? 'A short line saying what needs to be done.' : `Say what needs to be done. You can add the project, ${isAdmin ? '@person, ' : ''}!priority, a due date and hours (8h) on the same line.`}>
           <Input
             autoFocus
@@ -260,23 +304,23 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
         </p>
 
         <div className="grid grid-cols-2 gap-4">
-          <FormField label="Project" required tag={projectUnclear ? <AutoTag state="review" why="Not detected in your text" /> : isAuto('projectId') ? <AutoTag why={found.projectId ? 'Matched the project name in your text' : (defaultProjectId ? 'The project you are filtering by' : 'The last project you used')} /> : null}>
-            <Select value={form.projectId} onChange={e => setField('projectId', e.target.value)} className={errors.projectId && 'border-danger'}>
-              <option value="">Select project</option>
-              {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </Select>
-            {errors.projectId && <p className="text-xs text-danger">{errors.projectId}</p>}
-          </FormField>
           <FormField label="Assignee" required tag={isAdmin && isAuto('assigneeId') ? <AutoTag why={found.assigneeId !== undefined ? 'From your @mention' : `Best fit for ${typeLabel} work`} /> : null}>
             <Select value={form.assigneeId} disabled={!isAdmin} onChange={e => setField('assigneeId', e.target.value)} className={errors.assigneeId && 'border-danger'}>
               <option value="">Select assignee</option>
               {activeStaff.map(s => {
                 const proj = allProjects.find(p => p.id === form.projectId)
-                const outside = isAdmin && proj && proj.managerId !== s.id && !(proj.teamIds || []).includes(s.id) && s.department !== 'Administration'
+                const outside = isAdmin && proj && proj.managerId !== s.id && !(proj.teamIds || []).includes(s.id) && !!s.department
                 return <option key={s.id} value={s.id}>{s.name}{s.id === staffId ? ' (you)' : ''} — {s.role}{outside ? ' · gets view access' : ''}</option>
               })}
             </Select>
             {errors.assigneeId && <p className="text-xs text-danger">{errors.assigneeId}</p>}
+          </FormField>
+          <FormField label="Department" required hint={form.department ? 'Filled from the assignee. Change it if the work belongs elsewhere.' : 'RCC, Steel or Detailing'}>
+            <Select value={form.department} onChange={e => { setField('department', e.target.value); setErrors(er => ({ ...er, sqft: undefined, tonnage: undefined })) }} className={errors.department && 'border-danger'}>
+              <option value="">Select department</option>
+              {DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}
+            </Select>
+            {errors.department && <p className="text-xs text-danger">{errors.department}</p>}
           </FormField>
         </div>
 
@@ -313,7 +357,18 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
           </div>
         )}
 
-        <FormField label="Milestone" optional hint={!form.projectId ? 'Pick a project first' : projectMilestones.length === 0 ? 'This project has no open milestones yet. The admin sets them up.' : 'The job counts toward this milestone. When the last one is done, the milestone completes and its payment request is raised.'}>
+        <div className="grid grid-cols-2 gap-4">
+          <FormField label="Area (sq.ft)" required={needsSqft(form.department)} optional={needsTonnage(form.department)} hint={form.department ? undefined : 'Required for RCC and Detailing jobs'}>
+            <Input type="number" min="0" value={form.sqft} onChange={e => setField('sqft', e.target.value)} placeholder="e.g. 12000" className={errors.sqft && 'border-danger'} />
+            {errors.sqft && <p className="text-xs text-danger">{errors.sqft}</p>}
+          </FormField>
+          <FormField label="Tonnage (t)" required={needsTonnage(form.department)} optional={needsSqft(form.department)} hint={form.department ? undefined : 'Required for Steel jobs'}>
+            <Input type="number" min="0" step="any" value={form.tonnage} onChange={e => setField('tonnage', e.target.value)} placeholder="e.g. 18.5" className={errors.tonnage && 'border-danger'} />
+            {errors.tonnage && <p className="text-xs text-danger">{errors.tonnage}</p>}
+          </FormField>
+        </div>
+
+        <FormField label="Milestone" optional hint={!form.projectId ? 'Pick a project first' : projectMilestones.length === 0 ? 'This project has no open milestones yet. Add them on the project page.' : 'The job counts toward this milestone. When the last one is done, the milestone completes and can be invoiced.'}>
           <Select value={form.milestoneId} disabled={!form.projectId || projectMilestones.length === 0} onChange={e => setForm(f => ({ ...f, milestoneId: e.target.value }))}>
             <option value="">Not linked to a milestone</option>
             {projectMilestones.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}

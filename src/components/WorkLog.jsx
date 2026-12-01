@@ -89,7 +89,7 @@ export default function WorkLog({ task, canLog, readOnly, openSignal }) {
         <ul className="divide-y divide-surface-200 rounded-lg border border-surface-300">
           {entries.map(log => {
             const member = staff.find(s => s.id === log.staffId)
-            const mayChange = !readOnly && (isAdmin || log.staffId === staffId)
+            const mayChange = !readOnly && !isAdmin && log.staffId === staffId
             return (
               <li key={log.id} className="flex items-center gap-3 px-3 py-2">
                 {member && <Avatar name={member.name} size="sm" interactive={false} />}

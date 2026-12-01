@@ -14,20 +14,17 @@ import { extOf, folderFor, formatSize } from '../lib/attachments'
 import { ACCESS_LEVELS } from '../lib/access'
 import LocationInput from './LocationInput'
 import Flag from './Flag'
-import { BASE, CURRENCIES, COUNTRIES, currencyForCountry, currencyOf, formatMoney, fullMoney, quickValues } from '../lib/money'
+import { BASE, COUNTRIES, currencyForCountry } from '../lib/money'
 import { addDays, iso } from '../lib/smartTask'
 import { PROJECT_TYPES, TYPE_MONTHS, addMonths, parseProjectText, suggestManager, suggestTeam, clientMatches } from '../lib/smartProject'
 
 const PRIORITIES = ['low', 'medium', 'high', 'urgent']
 const STATUSES = [['planning', 'To Do'], ['in-progress', 'In Progress'], ['completed', 'Completed']]
-const AUTO_KEYS = ['clientId', 'managerId', 'type', 'location', 'priority', 'contractValue', 'startDate', 'endDate']
-// short chip text: ₹10L, ₹1Cr, USD 50K
-const chipLabel = (v, code) => formatMoney(v, code).replace(/\.0(?=L)/, '')
+const AUTO_KEYS = ['clientId', 'managerId', 'type', 'location', 'priority', 'startDate', 'endDate']
 const DURATION_CHIPS = [3, 6, 12, 18]
 const DEFAULTS = {
   raw: '', clientId: '', managerId: '', type: 'Residential', location: '', priority: 'medium', status: 'planning',
-  country: 'IN', currency: BASE, fxRate: '',
-  contractValue: '', startDate: '', endDate: '', description: '', teamIds: [], access: {},
+  country: 'IN', startDate: '', endDate: '', description: '', teamIds: [], access: {},
 }
 
 const fmtDate = d => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -53,6 +50,8 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
   const staff = useStore(s => s.staff)
   const clients = useStore(s => s.clients)
   const tasks = useStore(s => s.tasks)
+  const me = useAuth(s => s.user)
+  const isAdmin = me?.role === 'admin'
   const addProject = useStore(s => s.addProject)
   const updateProject = useStore(s => s.updateProject)
 
@@ -64,7 +63,6 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
   const [form, setForm] = useState(DEFAULTS)
   const [errors, setErrors] = useState({})
   const [more, setMore] = useState(false)
-  const [valueStage, setValueStage] = useState(null)
   const [attachments, setAttachments] = useState([])
   const [stageTemplate, setStageTemplate] = useState(true)
 
@@ -73,12 +71,9 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
     const { found } = parseProjectText(f.raw, ctx)
     for (const k of AUTO_KEYS) {
       if (touched.current.has(k)) continue
-      // amounts typed in the title are rupee amounts (₹, lakh, crore), so they are not used for another chosen currency
-      if (k === 'contractValue' && touched.current.has('currency') && n.currency !== BASE) continue
       if (found[k] !== undefined) { n[k] = found[k]; fromText.current.add(k) }
       else if (fromText.current.has(k)) { n[k] = DEFAULTS[k]; fromText.current.delete(k) }
     }
-    if (!touched.current.has('currency')) n.currency = fromText.current.has('contractValue') ? BASE : currencyForCountry(n.country)
     if (!touched.current.has('type') && found.type === undefined) n.type = DEFAULTS.type
     if (!touched.current.has('startDate') && found.startDate === undefined) n.startDate = iso(new Date())
     if (!touched.current.has('endDate') && found.endDate === undefined) {
@@ -87,7 +82,8 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
       n.endDate = addMonths(months, base)
     }
     if (!touched.current.has('managerId')) {
-      n.managerId = found.managerId ?? suggestManager(ctx)[0]?.id ?? ''
+      // someone creating their own project usually runs it; the admin gets the least-loaded manager
+      n.managerId = found.managerId ?? (isAdmin ? suggestManager(ctx)[0]?.id : me?.staffId) ?? ''
     }
     if (!touched.current.has('teamIds')) {
       n.teamIds = suggestTeam({ type: n.type, managerId: n.managerId, staff, tasks }, 3).map(s => s.id)
@@ -101,15 +97,14 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
     if (!open) return
     fromText.current = new Set()
     setErrors({})
-    setValueStage(null)
     setAttachments([])
     setStageTemplate(true)
     if (project) {
       touched.current = new Set([...Object.keys(DEFAULTS), 'teamIds'])
       setForm({
         raw: project.name, clientId: project.clientId, managerId: project.managerId, type: project.type, location: project.location,
-        priority: project.priority, status: project.status, contractValue: String(project.contractValue), startDate: project.startDate,
-        country: project.country || 'IN', currency: currencyOf(project), fxRate: String(project.fxRate && currencyOf(project) !== BASE ? project.fxRate : ''),
+        priority: project.priority, status: project.status, startDate: project.startDate,
+        country: project.country || 'IN',
         endDate: project.endDate, description: project.description || '', teamIds: [...project.teamIds], access: { ...(project.access || {}) },
       })
       setMore(true)
@@ -131,23 +126,20 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
   const parsed = useMemo(() => parseProjectText(form.raw, ctx), [form.raw, ctx])
   const managers = useMemo(() => suggestManager(ctx), [ctx])
   const teamPool = useMemo(
-    () => staff.filter(s => s.status === 'active' && s.id !== form.managerId && s.department !== 'Administration'),
+    () => staff.filter(s => s.status === 'active' && s.id !== form.managerId && s.department),
     [staff, form.managerId]
   )
 
   const found = parsed.found
-  // invoiced and paid amounts are already fixed in the old currency
-  const currencyLocked = editing && useStore.getState().milestones.some(m => m.projectId === project.id && ['invoiced', 'paid'].includes(m.paymentStatus))
   const isAuto = k => !editing && !touched.current.has(k) && form[k] !== '' && form[k] != null
-  const valueFromText = !editing && fromText.current.has('contractValue') && !touched.current.has('contractValue') && Number(form.contractValue) > 0
   const matches = !editing && form.raw ? clientMatches(form.raw, clients) : []
   const clientAmbiguous = matches.length > 1 && !form.clientId
   const words = form.raw.trim().split(/\s+/).filter(Boolean).length
   const nameOf = id => staff.find(s => s.id === id)?.name
   const typeNow = form.type
   const assumed = editing ? [] : [
-    isAuto('managerId') && found.managerId === undefined && { key: 'managerId', label: 'Project manager', value: nameOf(form.managerId), why: 'The project manager or lead with the fewest active projects.', onUndo: () => setField('managerId', '') },
-    !touched.current.has('teamIds') && form.teamIds.length > 0 && { key: 'teamIds', label: 'Team', value: form.teamIds.map(id => nameOf(id)?.split(' ')[0]).join(', '), why: `Matched on ${typeNow.toLowerCase()} skills and current workload.`, onUndo: () => { touched.current.add('teamIds'); setForm(f => ({ ...f, teamIds: [] })) } },
+    isAuto('managerId') && found.managerId === undefined && { key: 'managerId', label: 'Project manager', value: nameOf(form.managerId), why: isAdmin ? 'The project manager or lead with the fewest active projects.' : 'You are creating the project.', onUndo: () => setField('managerId', '') },
+    !touched.current.has('teamIds') && form.teamIds.length > 0 && { key: 'teamIds', label: 'Team', value: form.teamIds.map(id => nameOf(id)?.split(' ')[0]).join(', '), why: `The departments ${typeNow.toLowerCase()} work needs, and current workload.`, onUndo: () => { touched.current.add('teamIds'); setForm(f => ({ ...f, teamIds: [] })) } },
     isAuto('endDate') && found.endDate === undefined && { key: 'endDate', label: 'End date', value: form.endDate && fmtDate(form.endDate), why: found.durationMonths ? `Start date plus the ${found.durationMonths} months in your text.` : `Typical ${TYPE_MONTHS[typeNow]}-month duration for ${typeNow.toLowerCase()} projects.`, onUndo: () => setField('endDate', '') },
   ].filter(Boolean)
   const notes = [
@@ -155,9 +147,9 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
     !editing && words >= 3 && !form.location.trim() && "I couldn't find a location. Add one below.",
   ].filter(Boolean)
   const starters = !editing && !form.raw.trim() && clients.length >= 3 ? [
-    `${clients[0].name.split(' ')[0]} residential towers Bangalore ₹1.5Cr 12 months`,
-    `${clients[1].name.split(' ')[0]} office park Mumbai ₹80L 9 months${managers[0] ? ' @' + managers[0].name.split(' ')[0] : ''}`,
-    `${clients[2].name.split(' ')[0]} warehouse shed Pune ₹45L 6 months !high`,
+    `${clients[0].name.split(' ')[0]} residential towers Bangalore 12 months`,
+    `${clients[1].name.split(' ')[0]} office park Mumbai 9 months${managers[0] ? ' @' + managers[0].name.split(' ')[0] : ''}`,
+    `${clients[2].name.split(' ')[0]} warehouse shed Pune 6 months !high`,
   ] : []
 
   function setField(key, value) {
@@ -170,22 +162,11 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
     const raw = e.target.value
     setForm(f => (editing ? { ...f, raw } : autofill({ ...f, raw })))
     setErrors(er => ({ ...er, raw: undefined }))
-    setValueStage(null)
-  }
-
-  // the currency follows the country until someone picks a currency themselves (and never while editing)
-  function setCurrency(currency) {
-    touched.current.add('currency')
-    setForm(f => autofill({ ...f, currency, fxRate: currency === f.currency ? f.fxRate : '' }))
-    setErrors(e => ({ ...e, fxRate: undefined }))
   }
 
   function setCountry(country) {
     touched.current.add('country')
-    setForm(f => {
-      const next = autofill({ ...f, country })
-      return next.currency === f.currency ? next : { ...next, fxRate: '' }
-    })
+    setForm(f => autofill({ ...f, country }))
   }
 
   function pickLocation({ location, country }) {
@@ -208,10 +189,9 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
     const name = editing ? form.raw.trim() : (parsed.name || form.raw.trim())
     const errs = {}
     if (!name) errs.raw = 'Give the project a name'
+    if (!form.clientId) errs.clientId = 'Pick a client'
     if (!form.managerId) errs.managerId = 'Pick a project manager'
     if (!form.location.trim()) errs.location = 'Add a location'
-    if (!Number(form.contractValue)) errs.contractValue = 'Add the contract value'
-    if (form.currency !== BASE && !(Number(form.fxRate) > 0)) errs.fxRate = 'Add the exchange rate, so reports can total this project'
     if (form.endDate && form.startDate && form.endDate < form.startDate) errs.endDate = 'End date is before the start'
     // a project can only be completed once everything in it is finished
     const completing = editing && form.status === 'completed' && project.status !== 'completed'
@@ -226,30 +206,34 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
     setErrors(errs)
     if (Object.keys(errs).length) return
     if (completing && !(await confirm({ title: 'Complete this project?', message: `“${name}” will be closed. Its milestones, jobs and hours become read-only.`, details: ['Payments can still be marked paid. You can reopen the project later.'], confirmLabel: 'Complete project' }))) return
-    if (!editing && valueFromText && valueStage !== 'ok') { setValueStage('asking'); return }
 
     const data = {
       name, clientId: form.clientId, type: form.type, location: form.location.trim(), priority: form.priority,
-      status: form.status, startDate: form.startDate, endDate: form.endDate, contractValue: Number(form.contractValue),
-      description: form.description, managerId: form.managerId, teamIds: form.teamIds,
-      country: form.country, currency: form.currency, fxRate: form.currency === BASE ? 1 : Number(form.fxRate),
+      status: form.status, startDate: form.startDate, endDate: form.endDate,
+      description: form.description, managerId: form.managerId, teamIds: form.teamIds, country: form.country,
       access: Object.fromEntries(form.teamIds.map(id => [id, form.access[id] || 'write'])),
+    }
+    // a team member never locks themselves out of a project they create or edit
+    if (!isAdmin && data.managerId !== me.staffId) {
+      if (!data.teamIds.includes(me.staffId)) data.teamIds = [...data.teamIds, me.staffId]
+      data.access = { ...data.access, [me.staffId]: 'write' }
     }
     if (editing) {
       updateProject(project.id, data)
       useToast.getState().show({ title: 'Project saved', detail: name })
     }
     else {
-      const newId = addProject(data)
+      // finance adds the contract value later; the currency starts from the country
+      const currency = currencyForCountry(data.country)
+      const newId = addProject({ ...data, currency, contractValue: 0, fxRate: currency === BASE ? 1 : '' })
       if (stageTemplate) useStore.getState().addMilestonesFromTemplate(newId)
-      const me = useAuth.getState().user
       attachments.forEach(a => useStore.getState().addFile({
         name: a.name, projectId: newId, folder: folderFor(a), type: extOf(a.name) || 'file',
         size: formatSize(a.size), uploadedBy: me?.staffId || '', url: a.url,
       }))
       useToast.getState().show({
         title: 'Project created',
-        detail: `${name} · ${formatMoney(data.contractValue, data.currency)} · PM ${nameOf(data.managerId)}${attachments.length ? ` · ${attachments.length} file${attachments.length > 1 ? 's' : ''}` : ''}`,
+        detail: `${name} · PM ${nameOf(data.managerId)}${attachments.length ? ` · ${attachments.length} file${attachments.length > 1 ? 's' : ''}` : ''}`,
         actions: [
           { label: 'View', to: `/projects/${newId}` },
           { label: 'Undo', onClick: () => useStore.getState().deleteProject(newId) },
@@ -265,7 +249,6 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
     if (f.clientId) detected.push(clients.find(c => c.id === f.clientId)?.name)
     if (f.type) detected.push(f.type)
     if (f.location) detected.push(f.location)
-    if (f.contractValue && form.currency === BASE) detected.push(formatMoney(f.contractValue))
     if (f.managerId) detected.push('PM ' + staff.find(s => s.id === f.managerId)?.name)
     if (f.durationMonths) detected.push(f.durationMonths + ' months')
     if (f.startDate) detected.push('starts ' + fmtDate(f.startDate))
@@ -280,15 +263,13 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
   const footer = (
     <>
       <p className="text-sm text-surface-500 truncate">
-        {Number(form.contractValue) > 0 && <span className="font-medium text-surface-700">{formatMoney(Number(form.contractValue), form.currency)}</span>}
-        {Number(form.contractValue) > 0 && months != null && ' · '}
         {months != null && `${months} months`}
         {form.teamIds.length > 0 && ` · ${form.teamIds.length + 1} people`}
       </p>
       <div className="flex items-center gap-2 shrink-0">
         <span className="hidden sm:flex items-center gap-1 text-xs text-surface-400 mr-1"><kbd className="font-sans">⌘</kbd><CornerDownLeft size={12} /></span>
         <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-        <Button type="submit" form="project-form">{editing ? 'Save Changes' : valueFromText && valueStage !== 'ok' ? 'Review & create' : 'Create Project'}</Button>
+        <Button type="submit" form="project-form">{editing ? 'Save Changes' : 'Create Project'}</Button>
       </div>
     </>
   )
@@ -301,12 +282,12 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
         onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') submit(e) }}
         className="flex flex-col gap-5"
       >
-        <FormField label="Project name" required hint={editing ? 'The name your team sees on the project.' : 'Type the name. You can add the city, value, duration, client, @manager and !priority on the same line, and the fields below fill in.'}>
+        <FormField label="Project name" required hint={editing ? 'The name your team sees on the project.' : 'Type the name. You can add the city, duration, client, @manager and !priority on the same line, and the fields below fill in.'}>
           <Input
             autoFocus
             value={form.raw}
             onChange={onTitle}
-            placeholder={editing ? 'e.g. Prestige Tech Park, Block A' : 'e.g. Tech Park Bangalore ₹2.5Cr'}
+            placeholder={editing ? 'e.g. Prestige Tech Park, Block A' : 'e.g. Tech Park Bangalore 12 months'}
             className={clsx('h-12 text-base', errors.raw && 'border-danger')}
           />
           {errors.raw && <p className="text-xs text-danger" role="alert">{errors.raw}</p>}
@@ -318,28 +299,13 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
         <p className="sr-only" aria-live="polite">
           {detected.length ? `Filled ${detected.length} fields from your text: ${detected.join(', ')}` : ''}
         </p>
-        {valueStage === 'asking' && (
-          <Alert
-            tone="warning"
-            action={
-              <div className="flex gap-2 shrink-0">
-                <Button type="button" size="sm" onClick={() => { setValueStage('ok'); setTimeout(() => document.getElementById('project-form')?.requestSubmit(), 50) }}>Yes, create</Button>
-                <Button type="button" size="sm" variant="secondary" onClick={() => { touched.current.add('contractValue'); setValueStage(null); document.querySelector('#project-form input[data-amount]')?.focus() }}>Edit amount</Button>
-              </div>
-            }
-          >
-            I read the contract value as <strong>{fullMoney(form.contractValue, form.currency)}</strong> ({formatMoney(Number(form.contractValue), form.currency)}). Is that right?
-          </Alert>
-        )}
-
         <div className="grid grid-cols-2 gap-4">
-          <FormField label="Client" optional tag={clientAmbiguous ? <AutoTag state="review" why="More than one client matches" /> : isAuto('clientId') ? <AutoTag why="Matched the client name in your text" /> : null}>
-            <Select value={form.clientId} onChange={e => setField('clientId', e.target.value === 'none' ? '' : e.target.value)}>
+          <FormField label="Client" required tag={clientAmbiguous ? <AutoTag state="review" why="More than one client matches" /> : isAuto('clientId') ? <AutoTag why="Matched the client name in your text" /> : null}>
+            <Select value={form.clientId} onChange={e => setField('clientId', e.target.value)} className={errors.clientId && 'border-danger'}>
               <option value="">Select client</option>
-              <option value="none">No client</option>
               {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
-            {onAddClient && (
+            {errors.clientId ? <p className="text-xs text-danger" role="alert">{errors.clientId}</p> : onAddClient && (
               <button type="button" onClick={onAddClient} className="flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline w-fit">
                 <Plus size={12} /> New client
               </button>
@@ -348,7 +314,7 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
           <FormField label="Project manager" required tag={isAuto('managerId') ? <AutoTag why={found.managerId !== undefined ? 'From your @mention' : 'Fewest active projects'} /> : null}>
             <Select value={form.managerId} onChange={e => setField('managerId', e.target.value)} className={errors.managerId && 'border-danger'}>
               <option value="">Select project manager</option>
-              {staff.filter(s => s.status === 'active').map(s => <option key={s.id} value={s.id}>{s.name} — {s.role}</option>)}
+              {staff.filter(s => s.status === 'active' && (s.department || s.id === form.managerId)).map(s => <option key={s.id} value={s.id}>{s.name}{s.id === me?.staffId ? ' (you)' : ''} — {s.role}</option>)}
             </Select>
             {errors.managerId && <p className="text-xs text-danger">{errors.managerId}</p>}
           </FormField>
@@ -361,7 +327,7 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
         </FormField>
 
         <div className="grid grid-cols-2 gap-4">
-          <FormField label="Country" required hint="Sets the currency and narrows the location search">
+          <FormField label="Country" required hint="Narrows the location search">
             <Select value={form.country} onChange={e => setCountry(e.target.value)}>
               {COUNTRIES.map(c => <option key={c.code} value={c.code}><Flag code={c.code} />{c.name}</option>)}
             </Select>
@@ -370,29 +336,6 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
             <LocationInput value={form.location} country={form.country} onType={v => setField('location', v)} onPick={pickLocation} placeholder="e.g. Bangalore" className={errors.location && 'border-danger'} />
             {errors.location && <p className="text-xs text-danger">{errors.location}</p>}
           </FormField>
-        </div>
-
-        <div className={clsx('grid gap-4', form.currency === BASE ? 'grid-cols-1' : 'grid-cols-2')}>
-          <FormField label="Contract value" required hint={currencyLocked ? 'The currency cannot change after a payment has been invoiced.' : Number(form.contractValue) > 0 ? `${fullMoney(form.contractValue, form.currency)} (${formatMoney(Number(form.contractValue), form.currency)})` : 'Choose the currency, then type the full amount without commas'} tag={valueFromText ? <AutoTag state="review" why="Read from your text. Please check the amount." /> : null}>
-            <div className="flex gap-2">
-              <Select aria-label="Currency" className="w-28 shrink-0 [&_[data-currency-name]]:hidden" disabled={currencyLocked} value={form.currency} onChange={e => setCurrency(e.target.value)}>
-                {CURRENCIES.map(c => <option key={c.code} value={c.code}><Flag code={c.flag} /><span className="font-medium">{c.code}</span><span data-currency-name className="text-surface-500">{c.name}</span></option>)}
-              </Select>
-              <Input data-amount type="number" min="0" value={form.contractValue} onChange={e => setField('contractValue', e.target.value)} placeholder="e.g. 2500000" className={errors.contractValue && 'border-danger'} />
-            </div>
-            {errors.contractValue && <p className="text-xs text-danger">{errors.contractValue}</p>}
-          </FormField>
-          {form.currency !== BASE && (
-            <FormField label={`Exchange rate: 1 ${form.currency} in ₹`} required hint="Your booked rate. Reports use it to total in rupees.">
-              <Input type="number" min="0" step="any" value={form.fxRate} onChange={e => { setForm(f => ({ ...f, fxRate: e.target.value })); setErrors(er => ({ ...er, fxRate: undefined })) }} placeholder="e.g. rate on the contract date" className={errors.fxRate && 'border-danger'} />
-              {errors.fxRate && <p className="text-xs text-danger">{errors.fxRate}</p>}
-            </FormField>
-          )}
-        </div>
-        {/* quick amounts get the full width, so they don't stack under one column and leave the other empty */}
-        <div className="flex flex-wrap items-center gap-2 -mt-2" role="group" aria-label="Quick contract values">
-          <span className="text-xs text-surface-500">Quick value</span>
-          {quickValues(form.currency).map(v => <Chip key={v} active={Number(form.contractValue) === v} onClick={() => setField('contractValue', v)}>{chipLabel(v, form.currency)}</Chip>)}
         </div>
 
         <div className="grid grid-cols-2 gap-4">
@@ -480,7 +423,7 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
           <div className="flex flex-col gap-4">
             <FormField label="Status">
               <Select value={form.status} onChange={e => setField('status', e.target.value)}>
-                {STATUSES.filter(([v]) => editing || v !== 'completed').map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                {STATUSES.filter(([v]) => (editing && isAdmin) || v !== 'completed').map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </Select>
               {errors.status && <p className="text-xs text-danger" role="alert">{errors.status}</p>}
             </FormField>

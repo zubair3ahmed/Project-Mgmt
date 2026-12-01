@@ -6,7 +6,7 @@ create table staff (
   id text primary key,
   name text not null,
   role text not null,
-  department text not null,
+  department text,
   email text not null unique,
   phone text,
   avatar text,
@@ -14,10 +14,9 @@ create table staff (
   monthly_salary numeric(14,2),
   join_date date,
   status text not null,
-  skills text[],
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  check (department in ('Engineering', 'Management', 'Drafting', 'Administration')),
+  check (department in ('RCC', 'Steel', 'Detailing')),
   check (status in ('active', 'inactive'))
 );
 
@@ -46,7 +45,7 @@ create table project_stages (
 create table projects (
   id text primary key,
   name text not null,
-  client_id text references clients(id) on delete set null,
+  client_id text not null references clients(id) on delete restrict,
   type text not null,
   location text not null,
   country text not null,
@@ -56,9 +55,10 @@ create table projects (
   status text not null,
   start_date date,
   end_date date,
-  contract_value numeric(14,2) not null,
+  contract_value numeric(14,2),
   description text,
   manager_id text not null references staff(id) on delete restrict,
+  created_by_id text references staff(id) on delete set null,
   access text,
   current_stage text references project_stages(id) on delete set null,
   progress integer,
@@ -83,6 +83,9 @@ create table tasks (
   created_date date,
   due_date date,
   completed_date date,
+  department text not null,
+  sqft numeric(8,2),
+  tonnage numeric(8,2),
   estimated_hours numeric(8,2),
   logged_hours numeric(8,2),
   tags text[],
@@ -91,7 +94,8 @@ create table tasks (
   updated_at timestamptz not null default now(),
   check (status in ('backlog', 'todo', 'in-progress', 'review', 'done')),
   check (priority in ('low', 'medium', 'high', 'urgent')),
-  check (type in ('design', 'drafting', 'review', 'analysis', 'estimation', 'report', 'site-visit', 'coordination'))
+  check (type in ('design', 'drafting', 'review', 'analysis', 'estimation', 'report', 'site-visit', 'coordination')),
+  check (department in ('RCC', 'Steel', 'Detailing'))
 );
 
 -- Comments and the automatic history feed. type=system entries are written by the server.
@@ -123,22 +127,26 @@ create table task_attachments (
   updated_at timestamptz not null default now()
 );
 
--- Hours a person worked on a task. Creating, editing or deleting one must recompute Task.loggedHours.
+-- Time a person spent: a job time slot (type=job) or a call (type=call). Creating, editing or deleting a job entry must recompute Task.loggedHours. Calls have no project, task or note.
 create table time_logs (
   id text primary key,
   staff_id text not null references staff(id) on delete restrict,
-  project_id text not null references projects(id) on delete restrict,
-  task_id text not null references tasks(id) on delete restrict,
+  type text not null,
+  mode text,
+  project_id text references projects(id) on delete set null,
+  task_id text references tasks(id) on delete set null,
   date date not null,
   start text not null,
   end text not null,
   hours numeric(8,2),
   description text,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  check (type in ('job', 'call')),
+  check (mode in ('desk', 'away'))
 );
 
--- Contract milestone. weightage % of contractValue triggers a client payment on completion. Admin only.
+-- Project stage. weightage % of contractValue is the payment due when it is complete. Staff with write access plan milestones; finance handles the money.
 create table milestones (
   id text primary key,
   project_id text not null references projects(id) on delete restrict,
@@ -147,14 +155,15 @@ create table milestones (
   status text not null,
   due_date date not null,
   completed_date date,
-  payment_amount numeric(14,2) not null,
+  payment_amount numeric(14,2),
   payment_status text not null,
-  payment_mode text not null,
+  requested_by_id text references staff(id) on delete set null,
+  invoice text,
+  paid_date date,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (status in ('pending', 'in-progress', 'completed')),
-  check (payment_status in ('pending', 'ready', 'invoiced', 'paid')),
-  check (payment_mode in ('auto', 'manual'))
+  check (payment_status in ('pending', 'ready', 'requested', 'invoiced', 'paid'))
 );
 
 -- Documents filed under a project (drawings, contracts, photos). Created on project creation and from the Files page.
@@ -195,7 +204,7 @@ create table users (
   staff_id text references staff(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  check (role in ('admin', 'member'))
+  check (role in ('admin', 'finance', 'member'))
 );
 
 create table project_members (

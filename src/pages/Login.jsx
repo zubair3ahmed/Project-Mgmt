@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { ArrowBigUp, Eye, EyeOff, Info, Loader2, Lock, Mail, ShieldCheck, Users, WifiOff } from 'lucide-react'
+import { ArrowBigUp, Eye, EyeOff, Info, Loader2, Lock, Mail, ShieldCheck, Users, WifiOff, Wallet } from 'lucide-react'
 import clsx from 'clsx'
 import { FormField, Input, Button, Alert } from '../components/FormField'
-import useAuth, { ADMIN_ACCOUNT, MEMBER_PASSWORD } from '../store/useAuth'
+import useAuth, { ADMIN_ACCOUNT, MEMBER_PASSWORD, FINANCE_PASSWORD } from '../store/useAuth'
 import useStore from '../store/useStore'
 import LoginIllustration from '../components/LoginIllustration'
 
 const ROLES = {
   member: { label: 'Team member', icon: Users, demo: { email: 'sneha.k@structflow.com', password: MEMBER_PASSWORD } },
+  finance: { label: 'Finance', icon: Wallet, demo: { email: 'finance@structflow.com', password: FINANCE_PASSWORD } },
   admin: { label: 'Admin', icon: ShieldCheck, demo: { email: ADMIN_ACCOUNT.email, password: ADMIN_ACCOUNT.password } },
 }
 
@@ -270,7 +271,7 @@ export default function Login() {
               <span className="flex-1 h-px bg-surface-200" /> Prototype only: demo accounts <span className="flex-1 h-px bg-surface-200" />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {Object.entries(ROLES).reverse().map(([key, r]) => (
                 <button
                   key={key}
