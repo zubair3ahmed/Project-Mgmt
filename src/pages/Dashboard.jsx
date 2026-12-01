@@ -109,18 +109,14 @@ function AdminDashboard() {
       <Header title="Dashboard" subtitle={new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })} />
       <div className="flex-1 overflow-y-auto p-6">
         <div className="flex flex-col gap-6">
-          <div data-tour="departments">
-            <Tabs active={department} onChange={choose} tabs={DEPARTMENTS.map(d => ({ id: d, label: d, count: allTasks.filter(t => t.department === d && t.status !== 'done').length, tone: d === department ? 'brand' : 'gray' }))} />
-            <p className="mt-2 text-xs text-surface-500">{team.length} {department} team member{team.length === 1 ? '' : 's'} · tab counts are open jobs · {department} team call time: {formatMinutes(onCalls)}</p>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold text-surface-900">Revenue collected: {periodLabel(period)}</h2>
+          {/* one row: the department tabs, and the period that revenue is counted over */}
+          <div data-tour="departments" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-surface-200 max-md:pb-2">
+            <Tabs bare active={department} onChange={choose} tabs={DEPARTMENTS.map(d => ({ id: d, label: d, count: allTasks.filter(t => t.department === d && t.status !== 'done').length, tone: d === department ? 'brand' : 'gray' }))} />
             <PeriodFilter value={period} onChange={setPeriod} />
           </div>
 
           <div data-tour="kpis" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard label="Revenue collected" value={<span data-revenue><AnimatedNumber value={collected} format={formatMoney} /></span>} sub={`${department} share, in rupees`} />
+            <StatCard label="Revenue collected" value={<span data-revenue><AnimatedNumber value={collected} format={formatMoney} /></span>} sub={`${department} share · ${periodLabel(period)}`} />
             <StatCard label="Active projects" value={<AnimatedNumber value={activeProjects.length} />} sub={`${projects.length} with ${department} jobs`} />
             <StatCard label="Open jobs" value={<AnimatedNumber value={open.length} />} sub={overdue.length ? `${overdue.length} overdue` : 'None overdue'} />
             <StatCard label="Jobs completed" value={<AnimatedNumber value={donePct} format={n => `${Math.round(n)}%`} />} sub={`${doneCount} of ${tasks.length}`} />
@@ -145,7 +141,7 @@ function AdminDashboard() {
 
             <Section title="Hours logged" to="/time-log" className="xl:col-span-3">
               <p className="text-sm text-surface-500 -mt-2 mb-4">
-                <span className="text-surface-900 font-semibold">{totalHours}h</span> across the last {hoursData.length} days with time logged
+                <span className="text-surface-900 font-semibold">{totalHours}h</span> across the last {hoursData.length} days with time logged · {team.length} team member{team.length === 1 ? '' : 's'} · {formatMinutes(onCalls)} on calls
               </p>
               {hoursData.length ? <BarChart data={hoursData} /> : <p className="text-sm text-surface-500 py-10 text-center">No time logged yet</p>}
             </Section>
