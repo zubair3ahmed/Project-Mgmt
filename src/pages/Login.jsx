@@ -271,7 +271,7 @@ export default function Login() {
               <span className="flex-1 h-px bg-surface-200" /> Prototype only: demo accounts <span className="flex-1 h-px bg-surface-200" />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3">
               {Object.entries(ROLES).reverse().map(([key, r]) => (
                 <button
                   key={key}
@@ -283,7 +283,7 @@ export default function Login() {
                   <r.icon size={18} className="shrink-0 text-brand-600" />
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold text-surface-800">Fill {r.label.toLowerCase()}</span>
-                    <span className="block text-xs text-surface-500 truncate">{r.demo.email}</span>
+                    <span className="block text-xs text-surface-500 break-all">{r.demo.email}</span>
                   </span>
                 </button>
               ))}
