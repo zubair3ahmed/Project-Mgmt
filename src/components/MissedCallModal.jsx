@@ -3,6 +3,7 @@ import { Minus, Plus } from 'lucide-react'
 import clsx from 'clsx'
 import Modal from './Modal'
 import { FormField, Input, Button } from './FormField'
+import TimeField from './TimeField'
 import useStore from '../store/useStore'
 import useToast from '../store/useToast'
 import { useAccess } from '../lib/access'
@@ -75,7 +76,7 @@ export default function MissedCallModal({ open, onClose }) {
           <div className="flex flex-wrap items-center gap-2">
             {today && AGO.map(([n, label]) => <Choice key={n} active={ago === n} onClick={set(() => setAgo(n))}>{label}</Choice>)}
             {today && <Choice active={ago === 'time'} onClick={set(() => setAgo('time'))}>At a time</Choice>}
-            {typed && <Input type="time" aria-label="Time the call ended" value={endAt} onChange={e => set(setEndAt)(e.target.value)} className="h-9 w-32" autoFocus={!today} />}
+            {typed && <div className="w-40"><TimeField aria-label="Time the call ended" value={endAt} onChange={set(setEndAt)} className="h-9" autoFocus={!today} /></div>}
           </div>
         </FormField>
 
