@@ -16,7 +16,11 @@ import { ROLE_LABEL } from '../lib/access'
 
 const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform)
 
-export default function Header({ title, subtitle, actions }) {
+// On wide screens a page with no buttons of its own shows its title in the top row, left of the search, and the
+// title bar below is dropped. Pages with page buttons keep the bar to hold them, and so do narrower screens.
+// Pass compact={false} to keep the bar anyway.
+export default function Header({ title, subtitle, actions, compact: asked }) {
+  const compact = asked ?? !actions
   const [menu, setMenu] = useState(false)
   const menuRef = useRef(null)
   const user = useAuth(s => s.user)
@@ -57,8 +61,14 @@ export default function Header({ title, subtitle, actions }) {
   return (
     <>
     <header className="h-14 border-b border-surface-200 bg-surface-0 grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-3 px-3 md:px-6 shrink-0">
-      <div className="flex items-center">
+      <div className="flex items-center gap-3 min-w-0">
         <button type="button" onClick={() => setMobileNav(true)} className="md:hidden h-9 w-9 shrink-0 flex items-center justify-center rounded-md text-surface-600 hover:bg-surface-100" data-tour="menu" aria-label="Open menu"><Menu size={20} /></button>
+        {compact && (
+          <div className="max-xl:hidden min-w-0">
+            <h1 className="text-xl font-semibold text-surface-900 leading-tight truncate">{title}</h1>
+            {subtitle && <p className="text-xs text-surface-500 truncate">{subtitle}</p>}
+          </div>
+        )}
       </div>
 
       {/* centred: a compact search with the one global create action beside it */}
@@ -127,7 +137,7 @@ export default function Header({ title, subtitle, actions }) {
     </header>
 
     {/* page bar: the page title, with the actions that belong to this page only */}
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 md:px-6 py-3 bg-surface-0 border-b border-surface-200 shrink-0">
+    <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 md:px-6 py-3 bg-surface-0 border-b border-surface-200 shrink-0 ${compact ? 'xl:hidden' : ''}`}>
       <div className="min-w-0">
         <h1 className="text-xl font-semibold text-surface-900 leading-tight truncate">{title}</h1>
         {subtitle && <p className="text-xs text-surface-500 truncate">{subtitle}</p>}

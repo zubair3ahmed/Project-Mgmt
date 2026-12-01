@@ -1,9 +1,10 @@
 import clsx from 'clsx'
 import { CountBadge } from './Badge'
 
-export default function Tabs({ tabs, active, onChange }) {
+// bare: no bottom line, for when the parent draws one under the tabs and other controls
+export default function Tabs({ tabs, active, onChange, bare }) {
   return (
-    <div className="flex items-center gap-1 border-b border-surface-200">
+    <div className={clsx('flex items-center gap-1', !bare && 'border-b border-surface-200')}>
       {tabs.map(tab => {
         const isActive = active === tab.id
         const tone = tab.tone || (isActive ? 'brand' : 'gray')

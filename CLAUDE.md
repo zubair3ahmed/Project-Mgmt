@@ -71,6 +71,8 @@ npm run docs:backend # regenerate docs/openapi.yaml, schema.sql, BACKEND.md from
 
 - Form fields use `FormField`: visible label, `*` for required, `optional` for "(optional)", an "e.g." example as the
   placeholder, "Select …" for empty dropdowns, and `hint` for help that must stay on screen. `group` for button sets.
+- Times that people pick use `components/TimeField.jsx` (type "2pm" or "1430", or tap the hour then the minute), not the browser's
+  time input, whose long list looks dated. `lib/parseTime.js` reads what is typed.
 - Design tokens in `src/index.css` (Core UI: 4/8 spacing, 1px card borders, brand blue).
 - Every critical action asks for confirmation and ends in a toast with Undo.
 - Keep empty states, mobile layout and keyboard access working when changing a screen.
