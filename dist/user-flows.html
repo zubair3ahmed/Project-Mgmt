@@ -256,7 +256,7 @@ const FLOWS = [
  nodes:[
   ['s','s',1,0,'A call starts or ends'],['q','d',1,1,'At your desk?'],
   ['ds','a',0,2,'Press Start call in the top bar'],['ct','y',0,3,'Timer runs across pages and reloads'],['en','a',0,4,'Press End call'],['sv','y',0,5,'Logged as an At desk call. Toast with Undo'],
-  ['aw','a',2,2,'Time Log: Add a call. Date, start and end only'],['sv2','y',2,3,'Logged as an Away call. Toast with Undo'],
+  ['aw','a',2,2,'Time Log: Add a call. Tap the day, when it ended and how long'],['sv2','y',2,3,'Logged as an Away call. Toast with Undo'],
   ['e','e',1,6,'The admin sees call time per person']],
  edges:[['s','q'],['q','ds','Yes','hv'],['q','aw','No','hv'],['ds','ct'],['ct','en'],['en','sv'],['aw','sv2'],['sv','e','','hv'],['sv2','e','','hv']],
  notes:['A call can overlap a booked job slot. Two calls cannot overlap each other.','Calls have no project, job or note, and do not count toward project cost.','Your own calls are listed under the calendar, where you can delete one.']},

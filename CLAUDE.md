@@ -46,7 +46,7 @@ npm run docs:backend # regenerate docs/openapi.yaml, schema.sql, BACKEND.md from
 - **Hours are time slots** (date, start, end; helpers in `lib/timeSlots.js`). **One job per time slot:** a person's slots never
   overlap, even for different jobs (`checkSlot` / `slotConflicts`). Team members add, move and resize their own slots
   (`lib/useSlotDrag.js`). **The admin's time log is view only** (01/12/2026, replacing the 29/11 rule that let admins edit).
-  **Calls** (`lib/calls.js`) are `type: 'call'` entries with no job: Start call / End call in the top bar (`mode: 'desk'`), or Add a call
+  **Calls** (`lib/calls.js`) are `type: 'call'` entries with no job: Start call / End call in the top bar (`mode: 'desk'`), or Add a call (tap the day, when it ended and how long; no time lists)
   on the Time Log (`mode: 'away'`). They may overlap job slots but not each other, and the admin sees call time per person.
 - **Done jobs hide** from boards after `hideDoneDays` (default 14; admin can change; `lib/doneJobs.js`). Nothing is deleted.
 - **Progress is milestone achievement** (weightage of completed milestones), drawn with `components/MilestoneProgress.jsx`.
