@@ -106,7 +106,7 @@ function AdminDashboard() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="Dashboard" subtitle={new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })} />
+      <Header compact title="Dashboard" subtitle={new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })} />
       <div className="flex-1 overflow-y-auto p-6">
         <div className="flex flex-col gap-6">
           {/* one row: the department tabs, and the period that revenue is counted over */}
