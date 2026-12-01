@@ -16,9 +16,11 @@ import { ROLE_LABEL } from '../lib/access'
 
 const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform)
 
-// compact: on wide screens the title sits in the top row, left of the search, and the title bar below is dropped.
-// Only for pages with no page actions; narrower screens keep the usual title bar.
-export default function Header({ title, subtitle, actions, compact }) {
+// On wide screens a page with no buttons of its own shows its title in the top row, left of the search, and the
+// title bar below is dropped. Pages with page buttons keep the bar to hold them, and so do narrower screens.
+// Pass compact={false} to keep the bar anyway.
+export default function Header({ title, subtitle, actions, compact: asked }) {
+  const compact = asked ?? !actions
   const [menu, setMenu] = useState(false)
   const menuRef = useRef(null)
   const user = useAuth(s => s.user)
