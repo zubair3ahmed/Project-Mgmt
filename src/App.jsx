@@ -11,6 +11,9 @@ import Milestones from './pages/Milestones'
 import Reports from './pages/Reports'
 import Settings from './pages/Settings'
 import Login from './pages/Login'
+import FinanceHome from './pages/finance/FinanceHome'
+import Payments from './pages/finance/Payments'
+import FinanceProject from './pages/finance/FinanceProject'
 import useStore from './store/useStore'
 import useAuth from './store/useAuth'
 import Toast from './components/Toast'
@@ -52,27 +55,35 @@ function OldTasksLink() {
   return <Navigate to={`/jobs${search}`} replace />
 }
 
-function AdminOnly({ children }) {
+// each role gets its own screens; anything else goes back to the start page
+function Only({ roles, children }) {
   const role = useAuth(s => s.user?.role)
-  return role === 'admin' ? children : <Navigate to="/" replace />
+  return roles.includes(role) ? children : <Navigate to="/" replace />
 }
+
+// the same address shows finance its money view
+function ByRole({ finance, others }) {
+  return useAuth(s => s.user?.role) === 'finance' ? finance : others
+}
+
+const WORK = ['admin', 'member']
 
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route element={<Shell />}>
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/" element={<ByRole finance={<FinanceHome />} others={<Dashboard />} />} />
         <Route path="/projects" element={<Projects />} />
-        <Route path="/projects/:id" element={<ProjectDetail />} />
-        <Route path="/jobs" element={<Tasks />} />
+        <Route path="/projects/:id" element={<ByRole finance={<FinanceProject />} others={<ProjectDetail />} />} />
+        <Route path="/jobs" element={<Only roles={WORK}><Tasks /></Only>} />
         <Route path="/tasks" element={<OldTasksLink />} />
-        <Route path="/time-log" element={<TimeLog />} />
-        <Route path="/files" element={<Files />} />
+        <Route path="/time-log" element={<Only roles={WORK}><TimeLog /></Only>} />
+        <Route path="/files" element={<Only roles={WORK}><Files /></Only>} />
         <Route path="/settings" element={<Settings />} />
-        <Route path="/staff" element={<AdminOnly><Staff /></AdminOnly>} />
-        <Route path="/milestones" element={<AdminOnly><Milestones /></AdminOnly>} />
-        <Route path="/reports" element={<AdminOnly><Reports /></AdminOnly>} />
+        <Route path="/staff" element={<Only roles={['admin']}><Staff /></Only>} />
+        <Route path="/milestones" element={<ByRole finance={<Payments />} others={<Milestones />} />} />
+        <Route path="/reports" element={<Only roles={['admin', 'finance']}><Reports /></Only>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

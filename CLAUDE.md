@@ -24,31 +24,38 @@ npm run docs:backend # regenerate docs/openapi.yaml, schema.sql, BACKEND.md from
 
 ## How the product works (from the client's brief and questionnaire)
 
-- Two roles: **Admin** and **Team member**. Members never see contract value, pay rates or reports.
-- **Money lives on milestones only.** A milestone is a weightage % of the project's contract value.
-  Tasks carry no amount; they link to a milestone. When the last linked task is done the milestone
-  completes and its payment request is raised: automatically, or held as "Ready to invoice" for admin
-  approval (per-milestone setting). Only an admin creates and approves milestones (six-stage template or custom).
-- **Currencies:** each project has a country, currency and `fxRate` (rupees per unit, typed by the admin; never hard-code
+- Three roles (client feedback 01/12/2026): **Admin**, **Finance** (new) and **Team member**. Only Finance sees or edits money:
+  contract value, milestone amounts, invoices, payment status (always manual), job cost estimation. Admins and members never see
+  amounts. Members never see pay rates. Finance signs in as the staff record whose role is `Finance & Accounts` (`lib/roles.js`).
+- **Departments** are RCC, Steel and Detailing (`lib/departments.js`). Every team member and every job has one; the admin dashboard has a
+  tab per department, with no mixed view. A job needs sq.ft (RCC, Detailing) or tonnage (Steel).
+- **Money lives on milestones only, and belongs to finance.** A milestone is a weightage % of the project (staff set it); its amount is
+  weightage x contract value until finance changes it. Tasks carry no amount. When the last linked task is done the milestone completes
+  and is `ready`; a person on the project presses **Raise invoice** (`requested`); finance generates and sends the invoice (`invoiced`)
+  and records payment by hand (`paid`, with `paidDate`). Nothing is automatic. Staff and admins can create and edit milestones.
+- **Currencies:** each project has a country, currency and `fxRate` (rupees per unit, typed by finance; never hard-code
   rates). Project and milestone amounts show in the project currency; cross-project totals use `toBase` (`lib/money.js`).
   Flags are SVG (`components/Flag.jsx`), not emoji. Location search (`lib/places.js`) uses Google Places when
   `GOOGLE_MAPS_API_KEY` is set (dev and Vercel only, never in the committed `dist/`), else a built-in city list.
-- Order of setup: project, then milestones (weightages total 100%), then tasks.
+- Order of setup: project (with client), then milestones (weightages total 100%), then tasks. Staff can create projects.
 - Task and project creation use one typed line ("Column schedule Prestige Towers @Amit !high due fri 8h").
   The parser is rule-based (`src/lib/smartTask.js`, `smartProject.js`), not an LLM.
 
 - **The interface says "job", the code says `task`.** The industry word is job; keep identifiers, API names and storage keys as `task`.
 - **Information order:** Project → Milestones → Jobs. A project's page is a board with one column per milestone.
 - **Hours are time slots** (date, start, end; helpers in `lib/timeSlots.js`). **One job per time slot:** a person's slots never
-  overlap, even for different jobs (`checkSlot` / `slotConflicts`; the user replaced the earlier parallel-jobs rule on 29/11/2026). Staff edit their own calendar; an admin can edit
-  anyone's, in the one-day team view or a person's week (drag to add, move, resize; `lib/useSlotDrag.js`). Every job has a work log. Buttons to add jobs or hours are hidden when no project is allocated.
+  overlap, even for different jobs (`checkSlot` / `slotConflicts`). Team members add, move and resize their own slots
+  (`lib/useSlotDrag.js`). **The admin's time log is view only** (01/12/2026, replacing the 29/11 rule that let admins edit).
+  **Calls** (`lib/calls.js`) are `type: 'call'` entries with no job: Start call / End call in the top bar (`mode: 'desk'`), or Add a call
+  on the Time Log (`mode: 'away'`). They may overlap job slots but not each other, and the admin sees call time per person.
+- **Done jobs hide** from boards after `hideDoneDays` (default 14; admin can change; `lib/doneJobs.js`). Nothing is deleted.
 - **Progress is milestone achievement** (weightage of completed milestones), drawn with `components/MilestoneProgress.jsx`.
-- **Access is per project and set by the admin:** `write` (add jobs, upload files) or `read` (view only). People see only
-  projects they are on. Anyone can update status and log hours on jobs assigned to them. Rules live in `lib/access.js`.
-- **A completed project is read-only** (`isClosed` in `lib/access.js`) until an admin reopens it; payment status can still
-  be updated. It can only be completed when every milestone and job is finished.
+- **Access is per project:** `write` (edit the project and milestones, add jobs, upload files) or `read` (view only). People see only
+  projects they are on. Anyone with write access, and admins, can change the team. Anyone can update status and log hours on jobs assigned to them. Rules live in `lib/access.js`.
+- **A completed project is read-only** (`isClosed` in `lib/access.js`) until an admin reopens it; finance can still
+  invoice and record payments. It can only be completed when every milestone and job is finished.
 - Project categories: To Do (`planning`), In Progress, Completed. The six delivery stages are the milestone template.
-- Top bar: centred search with one global action (admin: Add project, staff: Add job). Other actions sit in the page bar.
+- Top bar: centred search with one global action (admin: Add project, staff: Add job and Start call, finance: none). Other actions sit in the page bar.
 
 ## Where things are
 
@@ -58,7 +65,7 @@ npm run docs:backend # regenerate docs/openapi.yaml, schema.sql, BACKEND.md from
 - `src/design-system/` component library page and the backend spec that generates `docs/`.
 - `case-study/` the portfolio case study, prototype copy and LinkedIn video.
 - Demo logins: admin `admin@structflow.com` / `admin123`; team members use `team123`
-  (for example `sneha.k@structflow.com`). The account menu can start an empty workspace or reload demo data.
+  (for example `sneha.k@structflow.com`); finance `finance@structflow.com` / `finance123`. The account menu can start an empty workspace or reload demo data.
 
 ## Style
 

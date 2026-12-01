@@ -9,6 +9,7 @@ import { Badge, PriorityBadge, CountBadge, toneForStatus } from '../components/B
 import { Button } from '../components/FormField'
 import { AnimatedNumber, BarChart, Donut } from '../components/charts'
 import { useAccess } from '../lib/access'
+import { jobLogs } from '../lib/calls'
 import useStore from '../store/useStore'
 
 const STATUS_SERIES = [
@@ -48,14 +49,13 @@ export default function MemberDashboard() {
   const overdue = open.filter(t => t.dueDate && dayDiff(t.dueDate) < 0)
   const done = mine.filter(t => t.status === 'done').length
 
-  const logs = timeLogs.filter(l => l.staffId === staffId)
+  const logs = jobLogs(timeLogs).filter(l => l.staffId === staffId)
   const byDate = {}
   logs.forEach(l => { byDate[l.date] = (byDate[l.date] || 0) + l.hours })
   const hoursData = Object.keys(byDate).sort().slice(-7).map(d => ({
     label: new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
     value: byDate[d],
   }))
-  const totalHours = logs.reduce((s, l) => s + l.hours, 0)
 
   const statusData = STATUS_SERIES.map(s => ({ ...s, value: mine.filter(t => t.status === s.key).length }))
   const queue = [...open].sort((a, b) => (a.dueDate || '9').localeCompare(b.dueDate || '9')).slice(0, 6)
@@ -69,7 +69,7 @@ export default function MemberDashboard() {
         <Header title={`${greeting}, ${user.name.split(' ')[0]}`} subtitle={new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })} />
         <div className="flex-1 overflow-y-auto p-6">
           <EmptyState icon={Coffee} title="Nothing assigned to you yet"
-            description="When your admin adds you to a project or assigns you a job, it shows up here with one-click Start and Done." />
+            description="Create a project, or ask to be added to one. Jobs assigned to you show up here with one-click Start and Done." action={{ label: 'Go to projects', to: '/projects' }} />
         </div>
       </div>
     )
@@ -83,11 +83,10 @@ export default function MemberDashboard() {
       />
       <div className="flex-1 overflow-y-auto p-6">
         <div className="flex flex-col gap-6">
-          <div data-tour="kpis" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div data-tour="kpis" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <StatCard label="My open jobs" value={<AnimatedNumber value={open.length} />} sub={overdue.length ? `${overdue.length} overdue` : 'None overdue'} />
             <StatCard label="Due this week" value={<AnimatedNumber value={dueSoon.length} />} sub="including overdue" />
             <StatCard label="Completed" value={<AnimatedNumber value={done} />} sub={`of ${mine.length} assigned`} />
-            <StatCard label="Hours logged" value={<AnimatedNumber value={totalHours} format={n => `${Math.round(n)}h`} />} sub="all time" />
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">

@@ -29,6 +29,7 @@ h2{font-size:20px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px
 .role{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:999px;border:1px solid}
 .role.admin{color:var(--admin);border-color:#b2ddff;background:#eff8ff}
 .role.member{color:var(--member);border-color:#75e0a7;background:#ecfdf3}
+.role.finance{color:#b54708;border-color:#fec84b;background:#fffaeb}
 .role.both{color:var(--ink2);border-color:var(--line);background:#f2f4f7}
 .goal{color:var(--mute);margin-top:4px;max-width:80ch}
 .canvas{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:auto;padding:8px}
@@ -50,7 +51,7 @@ th{background:#f2f4f7;font-size:12px;color:var(--ink2);border-top:0}
 <nav id="nav"><b>StructFlow flows</b></nav>
 <main>
   <h1>StructFlow user flows</h1>
-  <p class="sub">How an admin and a team member move through the product, traced from the app's code on the <span style="font-family:'JetBrains Mono',monospace;font-size:12.5px">develop</span> branch. Where the app differs from the intended rules, it is listed under <a href="#gaps">Gaps found</a>.</p>
+  <p class="sub">How an admin, finance and a team member move through the product, traced from the app's code on the <span style="font-family:'JetBrains Mono',monospace;font-size:12.5px">develop</span> branch. Where the app differs from the intended rules, it is listed under <a href="#gaps">Gaps found</a>.</p>
   <div class="legend">
     <span><i style="background:#101828;border-color:#101828;border-radius:999px"></i>Start</span>
     <span><i style="background:#fff;border-color:#98a2b3"></i>User action or screen</span>
@@ -62,26 +63,28 @@ th{background:#f2f4f7;font-size:12px;color:var(--ink2);border-top:0}
   <div id="flows"></div>
 
   <section id="permissions">
-    <h2>Who can do what <span class="role both">Both roles</span></h2>
+    <h2>Who can do what <span class="role both">All roles</span></h2>
     <p class="goal">As the app behaves today.</p>
     <div class="tblw"><table>
-      <thead><tr><th>Area</th><th>Admin</th><th>Team member</th></tr></thead>
+      <thead><tr><th>Area</th><th>Admin</th><th>Finance</th><th>Team member</th></tr></thead>
       <tbody>
-        <tr><td>Completed project</td><td>Read-only. Can reopen it, and still update payment status</td><td>Read-only record: every milestone and job shown in full</td></tr>
-        <tr><td>Home</td><td>Dashboard: projects, open jobs, revenue, completion, needs attention</td><td>My Work: open jobs, due this week, completed, hours</td></tr>
-        <tr><td>Top bar action</td><td>Add project, on every page</td><td>Add job (off with view-only access; hidden with no open project)</td></tr>
-        <tr><td>Projects</td><td>See all, add, edit, set access. Sees contract value</td><td>Only projects they were added to. No contract value</td></tr>
-        <tr><td>Project access: Can add jobs</td><td>Granted per person per project</td><td>Add jobs and upload files in that project</td></tr>
-        <tr><td>Project access: View only</td><td>Granted per person per project</td><td>View it. Still update and log hours on jobs assigned to them</td></tr>
-        <tr><td>Jobs</td><td>All jobs: create, assign anyone, edit, status, delete</td><td>My Jobs shows their own. A project board shows all its jobs. No delete</td></tr>
-        <tr><td>Comments and attachments</td><td>Add; edit or remove anyone's</td><td>Add; edit or remove their own</td></tr>
-        <tr><td>Time log</td><td>Everyone's calendar: drag to add, move and resize slots for anyone. Also a list by day and Log hours</td><td>Their own calendar: add and edit time slots, one job per time slot. Log hours is hidden without an open job in an allocated project</td></tr>
-        <tr><td>Files</td><td>All projects. Upload, delete any</td><td>Their projects. Upload where they have write access; delete their own</td></tr>
-        <tr><td>Staff</td><td>Add, edit, deactivate, activate, view profile with revenue and profit</td><td>No page. Can open a short person card from an avatar</td></tr>
-        <tr><td>Milestones and payments</td><td>Create, edit, delete, approve, set payment status</td><td>See milestone names and job progress. No amounts or payment status</td></tr>
-        <tr><td>Reports</td><td>Project margin and staff performance, filtered by project or person, with CSV download</td><td>No access (redirects home)</td></tr>
-        <tr><td>Settings</td><td>Organization, milestone template, job types, notifications</td><td>Notifications only</td></tr>
-        <tr><td>Search (⌘K)</td><td>Projects, jobs, people, files</td><td>Their projects, those projects' jobs and files</td></tr>
+        <tr><td>Completed project</td><td>Read-only. Can reopen it</td><td>Can still invoice and record payments</td><td>Read-only record: every milestone and job shown in full</td></tr>
+        <tr><td>Home</td><td>Dashboard in three tabs: RCC, Steel, Detailing</td><td>Overview: invoice requests, payments, revenue collected</td><td>My Work: open jobs, due this week, completed</td></tr>
+        <tr><td>Top bar</td><td>Add project</td><td>No create buttons</td><td>Add job, Start call. Hidden with no open project</td></tr>
+        <tr><td>Projects</td><td>See all, create, edit, set access. No contract value</td><td>See all. Set currency, contract value and exchange rate</td><td>Create projects. Edit the ones they can edit. No contract value</td></tr>
+        <tr><td>Project access: Can edit</td><td>Granted per person per project</td><td>Not used</td><td>Edit the project and milestones, add jobs, upload files</td></tr>
+        <tr><td>Project access: View only</td><td>Granted per person per project</td><td>Not used</td><td>View it. Still update and log hours on jobs assigned to them</td></tr>
+        <tr><td>Jobs</td><td>All jobs: create, assign anyone, edit, status, delete</td><td>No access</td><td>My Jobs shows their own. A project board shows all its jobs. No delete. Client, project, department and size required</td></tr>
+        <tr><td>Done jobs</td><td>Hidden after a chosen time (default 2 weeks). Can set it and show them</td><td>No access</td><td>Same rule. Can show them</td></tr>
+        <tr><td>Comments and attachments</td><td>Add; edit or remove anyone's</td><td>No access</td><td>Add; edit or remove their own</td></tr>
+        <tr><td>Time log</td><td>View only: everyone's slots, and call time per person</td><td>No access</td><td>Their own calendar and calls: add, edit, delete. One job per time slot</td></tr>
+        <tr><td>Files</td><td>All projects. Upload, delete any</td><td>No access</td><td>Their projects. Upload where they have write access; delete their own</td></tr>
+        <tr><td>Staff</td><td>Add, edit, deactivate, activate, view profile. Department RCC, Steel or Detailing</td><td>No access</td><td>No page. Can open a short person card from an avatar</td></tr>
+        <tr><td>Milestones</td><td>Create, edit, delete. See the invoice stage, no amounts</td><td>Payments page: breakup, amounts</td><td>Create and edit where they can edit the project. Raise invoice. No amounts</td></tr>
+        <tr><td>Invoices and payments</td><td>No access</td><td>Generate and email invoices. Mark paid by hand (never automatic)</td><td>Raise an invoice request on a completed milestone</td></tr>
+        <tr><td>Reports</td><td>Delivery, hours and calls, filtered by project or person, with CSV. No money</td><td>Project cost, margin, staff cost, job cost estimation, with CSV</td><td>No access (redirects home)</td></tr>
+        <tr><td>Settings</td><td>Organization, milestone template, job types, notifications</td><td>Notifications only</td><td>Notifications only</td></tr>
+        <tr><td>Search (⌘K)</td><td>Projects, jobs, people, files</td><td>Projects</td><td>Their projects, those projects' jobs and files</td></tr>
       </tbody>
     </table></div>
   </section>
@@ -102,7 +105,7 @@ th{background:#f2f4f7;font-size:12px;color:var(--ink2);border-top:0}
    edge: [from, to, label, route]     route: '' auto, 'L' loop via left gutter, 'R' via right gutter,
                                       'hv' leave sideways then enter from top or bottom, 'vh' leave downwards then enter sideways */
 const FLOWS = [
-{group:'Both roles', id:'signin', role:'both', title:'Sign in and first run', goal:'Get the right person into the right workspace, and explain every way it can fail.',
+{group:'All roles', id:'signin', role:'both', title:'Sign in and first run', goal:'Get the right person into the right workspace, and explain every way it can fail.',
  nodes:[
   ['o','s',1,0,'Open StructFlow'],['p','a',1,1,'Sign-in page. No role picker: the account decides'],['f','a',2,1,'Forgot password: ask your admin to reset it'],
   ['i','a',1,2,'Enter work email and password (prototype: Fill a demo account)'],
@@ -110,22 +113,20 @@ const FLOWS = [
   ['on','d',1,4,'Online?'],['off','x',0,4,'Offline warning with Retry'],
   ['c','d',1,5,'Email and password correct?'],['bad','d',2,5,'5th wrong try?'],['lock','x',3,5,'Sign-in paused for 30 seconds'],['warn','x',2,4,'Error shown. Warns from the 3rd try'],
   ['ac','d',1,6,'Account active?'],['de','x',0,6,'Deactivated: contact admin, or use another account'],
-  ['ft','d',1,7,'First sign-in on this browser?'],['tour','y',2,7,'Guided tour: 8 steps for admin, 7 for member. Skippable'],
-  ['home','e',1,8,'Admin: Dashboard. Member: My Work']],
+  ['ft','d',1,7,'First sign-in on this browser?'],['tour','y',2,7,'Guided tour: 9 steps for admin and member, 4 for finance. Skippable'],
+  ['home','e',1,8,'Admin: Dashboard. Finance: Overview. Member: My Work']],
  edges:[['o','p'],['p','f','Forgot?'],['p','i'],['i','v'],['v','ve','No'],['v','on','Yes'],['on','off','No'],['on','c','Yes'],['c','bad','No'],['bad','lock','Yes'],['bad','warn','No'],['c','ac','Yes'],['ac','de','No'],['ac','ft','Yes'],['ft','tour','Yes'],['ft','home','No'],['tour','home','','vh']],
- notes:['A refresh keeps you signed in. Opening the app again starts at sign-in.','Each browser tab has its own session, so an admin and a member can be signed in side by side.','The demo account buttons are for the prototype only and would not ship.']},
+ notes:['A refresh keeps you signed in. Opening the app again starts at sign-in.','Each browser tab has its own session, so an admin, finance and a member can be signed in side by side.','The demo account buttons are for the prototype only and would not ship.']},
 
-{group:'Both roles', id:'handoff', role:'both', title:'End to end: from contract to payment', goal:'How work passes between the admin, the system and the team member.', lanes:['Admin','StructFlow','Team member'],
+{group:'All roles', id:'handoff', role:'both', title:'End to end: from project to payment', goal:'How work passes between the team, the system and finance.', lanes:['Team member','StructFlow','Finance'],
  nodes:[
-  ['p','s',0,0,'Add the project and its team'],['m','a',0,1,'Set up milestones (% of contract value)'],['t','a',0,2,'Create jobs under each milestone and assign them'],
-  ['n','y',1,3,'Member tab updates live: new job toast'],['st','a',2,3,'Start the job'],
-  ['w','a',2,4,'Work: comment, attach files, log hours'],['dn','a',2,5,'Mark job Done'],
-  ['q','d',1,5,'Last job in the milestone?'],['wait','y',1,6,'Milestone stays open. Progress updates'],
-  ['mc','y',1,7,'Milestone achieved. Project progress moves'],['md','d',1,8,'Payment mode automatic?'],
-  ['ap','a',0,8,'Ready to invoice: review, then Approve and invoice'],
-  ['inv','y',1,9,'Status: Invoiced (request sent)'],['pd','a',0,10,'Client pays: set status to Paid'],['rv','e',1,10,'Counts in revenue and margin']],
- edges:[['p','m'],['m','t'],['t','n','','vh'],['n','st'],['st','w'],['w','dn'],['dn','q'],['q','wait','No'],['q','mc','Yes','L'],['mc','md'],['md','ap','No'],['md','inv','Yes'],['ap','inv','','B'],['inv','pd','','hv'],['pd','rv']],
- notes:['The order of information is Project, then Milestones, then Jobs.','The admin tab also gets a live toast when a member finishes or creates a job. Live updates work between tabs of one browser; other devices need the backend.','Team members never see amounts. They see "Milestone complete. Admin has been notified."']},
+  ['p','s',0,0,'Create the project with its client'],['cv','a',2,1,'Add the contract value, and the exchange rate if not in rupees'],
+  ['m','a',0,2,'Add milestones as a % of the project'],['t','a',0,3,'Create jobs under each milestone'],['dn','a',0,4,'Do the work and mark jobs Done'],
+  ['q','d',1,4,'Last job in the milestone?'],['wait','y',1,5,'Milestone stays open. Progress updates'],
+  ['mc','y',1,6,'Milestone complete: Ready to raise'],['ri','a',0,7,'Raise invoice'],['gi','a',2,7,'Generate the invoice, email it, mark it sent'],
+  ['pd','a',2,8,'Client pays: mark Paid by hand'],['rv','e',1,9,'Counts in revenue collected']],
+ edges:[['p','cv','','hv'],['cv','m','','hv'],['m','t'],['t','dn'],['dn','q'],['q','wait','No'],['q','mc','Yes','L'],['mc','ri','','hv'],['ri','gi'],['gi','pd'],['pd','rv','','hv']],
+ notes:['The order of information is Project, then Milestones, then Jobs.','Nothing is invoiced or marked paid automatically. Every payment step is a person pressing a button.','Team members and the admin never see amounts. Only finance does.','Live updates work between tabs of one browser: finance sees a toast when a new invoice request arrives. Other devices need the backend.']},
 
 {group:'Admin', id:'a-setup', role:'admin', title:'A1. Set up an empty workspace', goal:'The order that makes the numbers work: people, project, milestones, then jobs.',
  nodes:[
@@ -136,17 +137,15 @@ const FLOWS = [
  edges:[['s','t'],['t','pr'],['pr','q'],['q','tm','Yes','hv'],['q','cu','No','hv'],['tm','w','','vh'],['cu','w','','B'],['w','fx','No'],['w','tk','Yes'],['tk','e']],
  notes:['The six delivery stages are the milestone template; there is no separate stage tracker.','The warning does not block you: jobs can be created while weightages are off.']},
 
-{group:'Admin', id:'a-project', role:'admin', title:'A2. Add a project from one line', goal:'One typed sentence fills the form; money gets an explicit check.',
+{group:'Admin', id:'a-project', role:'admin', title:'A2. Create a project from one line', goal:'One typed sentence fills the form. Team members create projects the same way.',
  nodes:[
-  ['s','s',1,0,'Top bar: Add project (on every page)'],['ty','a',1,1,'Type e.g. "Prestige Tech Park Bangalore ₹2.5Cr client Prestige 12 months @Priya"'],
-  ['pa','y',1,2,'Fills client, type, city, value, duration, manager. Tags each Auto'],
-  ['cl','d',1,3,'Client clear?'],['nc','a',2,3,'Pick one, add a new one, or leave it blank'],
-  ['ed','a',1,4,'Review fields. Set each person: Can add jobs or View only'],['sub','a',1,5,'Press Create Project'],
-  ['rq','d',1,6,'Required fields complete?'],['re','x',0,6,'Errors shown on the fields'],
-  ['mv','d',1,7,'Value read from text?'],['cf','a',2,7,'Check "₹2,50,00,000. Is that right?"'],['em','a',3,7,'Edit amount'],
-  ['cr','y',1,8,'Project created under To Do, with stage milestones if ticked'],['e','e',1,9,'Toast with Undo. Its team sees it live']],
- edges:[['s','ty'],['ty','pa'],['pa','cl'],['cl','nc','No'],['cl','ed','Yes'],['nc','ed','','vh'],['ed','sub'],['sub','rq'],['rq','re','No'],['rq','mv','Yes'],['mv','cf','Yes'],['cf','em','Edit'],['mv','cr','No'],['cf','cr','Yes, create','vh'],['em','sub','Fix and resubmit','T'],['cr','e']],
- notes:['The reader is rule-based, not a language model.','Only people added to the project can see it.','Country sets the currency; location is picked from suggestions or added as typed. A non-rupee project needs an exchange rate, which reports use to total in rupees. Client is optional.']},
+  ['s','s',1,0,'Top bar or Projects page: Add project'],['ty','a',1,1,'Type e.g. "Prestige Tech Park Bangalore client Prestige 12 months @Priya"'],
+  ['pa','y',1,2,'Fills client, type, city, duration, manager. Tags each Auto'],
+  ['ed','a',1,3,'Review: client, country, location, team and access'],['sub','a',1,4,'Press Create Project'],
+  ['rq','d',1,5,'Client and required fields complete?'],['re','x',0,5,'Errors shown on the fields'],
+  ['cr','y',1,6,'Project created under To Do, with stage milestones if ticked'],['fn','y',2,6,'Finance sees it under "without a contract value"'],['e','e',1,7,'Toast with Undo. Its team sees it live']],
+ edges:[['s','ty'],['ty','pa'],['pa','ed'],['ed','sub'],['sub','rq'],['rq','re','No'],['rq','cr','Yes'],['cr','fn'],['cr','e']],
+ notes:['The reader is rule-based, not a language model.','A client is required. Country narrows the location search; location is picked from suggestions or added as typed.','There is no contract value on this form. Finance adds it later, with the currency and exchange rate.','A team member who creates a project is added to it with write access.']},
 
 {group:'Admin', id:'a-edit', role:'admin', title:'A3. Edit a project and manage access', goal:'Change a project after it is created, and decide who can do what inside it.',
  nodes:[
@@ -179,62 +178,61 @@ const FLOWS = [
  edges:[['s','op'],['op','q'],['q','st','Status','hv'],['q','cm','Work'],['q','ed','Edit','hv'],['q','dl','Delete','hv'],['st','h','','vh'],['cm','h'],['ed','h','','vh'],['dl','cf'],['cf','del','Yes'],['h','e']],
  notes:['Choosing No on the delete confirmation leaves the job as it was.']},
 
-{group:'Admin', id:'a-pay', role:'admin', title:'A6. Milestones and payments', goal:'Money lives on milestones. Jobs drive their completion.',
+{group:'Admin', id:'a-pay', role:'admin', title:'A6. Milestones', goal:'Admin sees progress and the invoice stage, never amounts.',
  nodes:[
-  ['s','s',1,0,'Milestones page'],['o','a',1,1,'Open a milestone: progress, linked jobs'],['md','a',1,2,'Choose: send automatically, or wait for approval'],
-  ['q','d',1,3,'All linked jobs done?'],['op','y',0,3,'Open. Shows "3 of 4 jobs"'],
-  ['c','y',1,4,'Completes by itself'],['a','d',1,5,'Mode automatic?'],['rd','y',2,5,'Ready to invoice'],['ap','a',2,6,'Approve and invoice (confirm)'],
-  ['in','y',1,6,'Invoiced. Toast shown'],['pd','a',1,7,'When the client pays, set Paid (confirm)'],['e','e',1,8,'Revenue and margin update'],
-  ['ro','d',3,4,'A job leaves Done?'],['re','y',3,5,'Reopens if not yet invoiced or paid']],
- edges:[['s','o'],['o','md'],['md','q'],['q','op','No'],['q','c','Yes'],['c','a'],['a','rd','No'],['a','in','Yes'],['rd','ap'],['ap','in'],['in','pd'],['pd','e'],['c','ro','Later'],['ro','re','Yes']],
- notes:['Payment status can also be changed by hand from the table; each change asks for confirmation and offers Undo.','A milestone can also be marked complete by hand (see Gaps).']},
+  ['s','s',1,0,'Milestones page'],['o','a',1,1,'Open a milestone: progress, linked jobs'],
+  ['q','d',1,2,'All linked jobs done?'],['op','y',0,2,'Open. Shows "3 of 4 jobs"'],
+  ['c','y',1,3,'Completes by itself: Ready to raise'],['rs','a',1,4,'Anyone on the project raises the invoice'],['fn','y',1,5,'Finance invoices and records payment'],['e','e',1,6,'Admin sees each stage, not the money'],
+  ['ro','d',3,3,'A job leaves Done?'],['re','y',3,4,'Reopens if not yet invoiced']],
+ edges:[['s','o'],['o','q'],['q','op','No'],['q','c','Yes'],['c','rs'],['rs','fn'],['fn','e'],['c','ro','Later'],['ro','re','Yes']],
+ notes:['The admin can add, edit and delete milestones like the team. Only the weightage is entered; amounts come from finance.','A milestone with an invoice request, invoice or payment is locked.','A milestone with no jobs can be completed by hand.']},
 
 {group:'Admin', id:'a-staff', role:'admin', title:'A7. Manage the team', goal:'Add people, and take access away only on purpose.',
  nodes:[
   ['s','s',1,0,'Staff page'],['q','d',1,1,'What do you need?'],
-  ['ad','a',0,2,'Add member: name, role, email, rate, skills'],['vw','a',1,2,'Open profile: workload, revenue, profit'],['de','a',2,2,'Deactivate'],['av','a',3,2,'Activate an inactive person'],
+  ['ad','a',0,2,'Add member: name, role, email, department (RCC, Steel or Detailing), rate'],['vw','a',1,2,'Open profile: workload, hours, time on calls'],['de','a',2,2,'Deactivate'],['av','a',3,2,'Activate an inactive person'],
   ['ok','y',0,3,'Can sign in with the default password'],['ed','a',1,3,'Edit details'],['c1','d',2,3,'Confirm: Deactivate?'],['c3','d',3,3,'Confirm: Activate?'],
   ['c2','d',2,4,'Second check: absolutely sure?'],['kp','e',1,5,'Cancel at either step: nothing changes'],
   ['dn','y',2,5,'Inactive. Sign-in blocked, history kept'],['on','y',3,5,'Active again'],['t','e',2,6,'Toast with Undo']],
  edges:[['s','q'],['q','ad','Add','hv'],['q','vw','View'],['q','de','Remove access','hv'],['q','av','Restore','hv'],['ad','ok'],['vw','ed'],['de','c1'],['av','c3'],['c1','c2','Yes'],['c2','dn','Yes'],['c2','kp','No'],['c3','on','Yes'],['dn','t'],['on','t','','vh']],
  notes:['The first confirmation lists open jobs that stay assigned to the person.']},
 
-{group:'Admin', id:'a-monitor', role:'admin', title:'A8. Daily review', goal:'Answer the three business questions: margin, contribution and what is about to slip.',
+{group:'Admin', id:'a-monitor', role:'admin', title:'A8. Daily review by department', goal:'See one department at a time: open jobs, what is about to slip, and revenue collected.',
  nodes:[
-  ['s','s',1,0,'Sign in: Dashboard'],['k','a',1,1,'Read the four numbers and charts'],['q','d',1,2,'What needs a look?'],
-  ['sl','a',0,3,'Needs attention: overdue and due soon'],['mg','a',1,3,'Reports: revenue, cost, margin per project'],['pe','a',2,3,'Time Log and Reports: slots and hours per person'],['pj','a',3,3,'Project board: milestones and their jobs'],
-  ['ac1','e',0,4,'Reassign or reprioritise'],['ac2','e',1,4,'Chase invoices on Milestones'],['ac3','e',2,4,'Inform bonus and salary review'],['ac4','e',3,4,'Unblock the milestone that is behind']],
+  ['s','s',1,0,'Sign in: Dashboard'],['k','a',1,1,'Pick RCC, Steel or Detailing. Read its numbers and charts'],['q','d',1,2,'What needs a look?'],
+  ['sl','a',0,3,'Needs attention: overdue and due soon'],['mg','a',1,3,'Revenue collected: filter by month, date range or year'],['pe','a',2,3,'Time Log and Reports: slots, hours and call time'],['pj','a',3,3,'Project board: milestones and their jobs'],
+  ['ac1','e',0,4,'Reassign or reprioritise'],['ac2','e',1,4,'Ask finance about an invoice'],['ac3','e',2,4,'Inform bonus and salary review'],['ac4','e',3,4,'Unblock the milestone that is behind']],
  edges:[['s','k'],['k','q'],['q','sl','Slipping','hv'],['q','mg','Money'],['q','pe','People','hv'],['q','pj','A project','hv'],['sl','ac1'],['mg','ac2'],['pe','ac3'],['pj','ac4']],
- notes:['Project progress is the share of the project whose milestones are achieved.']},
+ notes:['There is no mixed view: each department has its own tab.','A payment counts toward a department in proportion to the jobs it has under that milestone, or in the project when the milestone has none.','Project progress is the share of the project whose milestones are achieved.']},
 
-{group:'Admin', id:'a-time', role:'admin', title:'A9. Time slots and report download', goal:'See which job holds each person\'s time, and take the figures away.',
+{group:'Admin', id:'a-time', role:'admin', title:'A9. Time, calls and report download', goal:'See which job holds each person\'s time and how long they spent on calls. View only.',
  nodes:[
   ['s','s',1,0,'What do you need?'],
-  ['tl','a',0,1,'Time Log: one day, a row per person'],['pn','a',0,2,'Select a name: that person\'s week'],['sl','a',0,3,'Drag to add, move or resize. Select to edit'],['oj','e',0,4,'Saved, with Undo'],
-  ['rp','a',2,1,'Reports: all projects and staff'],['fl','a',2,2,'Filter by project, staff, or both'],['dl','a',2,3,'Download report'],['cs','e',2,4,'CSV: summary, projects, staff, time entries']],
+  ['tl','a',0,1,'Time Log: one day, a row per person'],['pn','a',0,2,'Select a name: that person\'s week'],['sl','a',0,3,'Select a slot: job, project, time, note'],['oj','e',0,4,'Calls table: time at desk, away and total per person'],
+  ['rp','a',2,1,'Reports: all projects and staff'],['fl','a',2,2,'Filter by project, staff, or both'],['dl','a',2,3,'Download report'],['cs','e',2,4,'CSV: hours, jobs and calls. No money']],
  edges:[['s','tl','Time','hv'],['tl','pn'],['pn','sl'],['sl','oj'],['s','rp','Report','hv'],['rp','fl'],['fl','dl'],['dl','cs']],
- notes:['On the calendar an admin can drag to log time for anyone, and drag a slot or its edge to move or resize it. The same rules and Undo apply; completed-project slots stay locked.','With a staff filter, hours, cost, revenue and jobs are that person\'s share; contract value stays the full project value.']},
+ notes:['The admin cannot add, move, resize or delete time. Team members record their own.','Job slots and calls are tracked apart. A call during a booked slot is not a double booking.','Money figures in reports (revenue, cost, margin, job cost estimation) belong to finance.']},
 
 {group:'Team member', id:'m-day', role:'member', title:'M1. Work through the day', goal:'See what is next and finish it with as few clicks as possible.',
  nodes:[
-  ['s','s',1,0,'Sign in: My Work'],['q','d',1,1,'Anything assigned?'],['none','e',2,1,'"Nothing assigned to you yet"'],
+  ['s','s',1,0,'Sign in: My Work'],['q','d',1,1,'Anything assigned?'],['none','e',2,1,'"Nothing assigned to you yet": create or join a project'],
   ['up','a',1,2,'Up next, ordered by due date'],['live','y',2,2,'New assignment arrives: live toast with View'],
   ['go','a',1,3,'Press Start. Status: In Progress'],['wk','a',1,4,'Work: comment, attach files, Log hours on the job'],
   ['rv','d',1,5,'Needs a check first?'],['re','a',2,5,'Move to Review'],
-  ['dn','a',1,6,'Press Done'],['ms','d',1,7,'Finished the milestone\'s last job?'],['nt','y',2,7,'"Milestone complete. Admin has been notified"'],
-  ['e','e',1,8,'Toast with Undo. Admin sees it live']],
+  ['dn','a',1,6,'Press Done'],['ms','d',1,7,'Finished the milestone\'s last job?'],['nt','y',2,7,'"Milestone complete": raise its invoice'],
+  ['e','e',1,8,'Toast with Undo']],
  edges:[['s','q'],['q','none','No'],['q','up','Yes'],['live','up'],['up','go'],['go','wk'],['wk','rv'],['rv','re','Yes'],['rv','dn','No'],['re','dn','When checked','vh'],['dn','ms'],['ms','nt','Yes'],['ms','e','No'],['nt','e','','vh']],
- notes:['Review is a status, not an approval gate: a member can mark their own job Done directly.']},
+ notes:['Review is a status, not an approval gate: a member can mark their own job Done directly.','My Work shows jobs and status. There is no hours counter.']},
 
-{group:'Team member', id:'m-task', role:'member', title:'M2. Add or update a job', goal:'Members add work only where the admin allows it, and change only what is theirs.',
+{group:'Team member', id:'m-task', role:'member', title:'M2. Add or update a job', goal:'Pick the client, then the project, then describe the job and its size.',
  nodes:[
   ['s','s',1,0,'My Jobs: your own. Filter by project or status'],['q','d',1,1,'New job, or existing?'],
-  ['wa','d',0,2,'Write access on any project?'],['no','x',0,3,'Add job is off, with the reason'],
-  ['nw','a',1,3,'Add job: type one line. Only writable projects offered'],['cr','y',1,4,'Assigned to you. Link a milestone if you like'],['done','e',1,5,'Created. Toast with Undo. Admin sees it live'],
+  ['wa','d',0,2,'Write access on any project?'],['no','x',0,3,'New job is off. Create a project, or ask to be added'],
+  ['nw','a',1,3,'New job: pick the client, then the project, then type the title'],['cr','a',1,4,'Department comes from you. Add sq.ft (RCC, Detailing) or tonnage (Steel)'],['done','e',1,5,'Created. Toast with Undo. Link a milestone if you like'],
   ['op','a',2,2,'Open one of your jobs'],['pw','d',2,3,'Write access on its project?'],['full','a',2,4,'Edit, change status, move milestone, Log hours'],['ro','a',3,3,'View only: change status and Log hours'],
   ['h','e',2,5,'Saved to job history']],
  edges:[['s','q'],['q','wa','New','hv'],['q','op','Existing','hv'],['wa','no','No'],['wa','nw','Yes','hv'],['nw','cr'],['cr','done'],['op','pw'],['pw','full','Yes'],['pw','ro','No'],['full','h'],['ro','h','','vh']],
- notes:['With no project allocated, New job and Add job are hidden.','Members cannot delete jobs.','If the project cannot be read from the line, it is flagged Needs review.']},
+ notes:['The client list shows clients that have a project you can add to; picking one narrows the project list. Older projects with no client are under "No client".','Sq.ft is required for RCC and Detailing jobs, tonnage for Steel jobs.','Done jobs older than 2 weeks are hidden from the board, like Jira. They can be shown again.','Members cannot delete jobs.']},
 
 {group:'Team member', id:'m-time', role:'member', title:'M3. Log hours', goal:'Record hours where you are working, and see each day across projects.',
  nodes:[
@@ -243,20 +241,56 @@ const FLOWS = [
   ['sv','y',1,4,'Saved to the calendar and the job work log. Undo offered'],['dy','a',1,5,'Drag to move or resize it'],['q','d',1,6,'Mistake?'],['ed','a',2,6,'Edit the slot, or delete it (confirm, then Undo)'],
   ['e','e',1,7,'Hours count toward your record and project cost']],
  edges:[['s','n'],['n','fm'],['fm','v'],['v','er','No'],['v','sv','Yes'],['sv','dy'],['dy','q'],['q','ed','Yes'],['q','e','No'],['ed','e','','vh']],
- notes:['A member sees only their own calendar, and logs only on their own jobs. A job work log shows every entry on that job.','Only one job can be booked in a time slot. Booking, moving or resizing onto booked time shows an error naming the job. 17:00–19:00 and 19:00–20:00 do not clash.','Like calendar meetings, a slot can be dragged to another time or day, or resized by its edges. On a phone, press and hold first.','Future dates are not allowed. With no project allocated, the Log hours buttons are hidden.']},
+ notes:['A member sees only their own calendar, and logs only on their own jobs. A job work log shows every entry on that job.','Only one job can be booked in a time slot. Booking, moving or resizing onto booked time shows an error naming the job. 17:00–19:00 and 19:00–20:00 do not clash.','Like calendar meetings, a slot can be dragged to another time or day, or resized by its edges. On a phone, press and hold first.','Future dates are not allowed. With no project allocated, the Log hours buttons are hidden.','Calls are logged separately (M5).']},
 
 {group:'Team member', id:'m-files', role:'member', title:'M4. Projects and files', goal:'See only the projects you are on, and do only what your access allows.',
  nodes:[
-  ['s','s',1,0,'Projects: only the ones you were added to'],['o','a',1,1,'Open one: every milestone shown, the active one in focus'],['q','d',1,2,'Your access on this project?'],
+  ['s','s',1,0,'Projects: only the ones you are on, plus New project'],['o','a',1,1,'Open one: every milestone shown, the active one in focus'],['q','d',1,2,'Your access on this project?'],
   ['ro','e',0,3,'View only: read the board, files and team'],
-  ['wr','a',1,3,'Can add jobs: Add job under a milestone'],['fp','a',1,4,'Files page: one table, grouped by folder'],['w','d',1,5,'Get a file, or add one?'],['dw','e',0,5,'Download the file'],['up','a',2,5,'Upload to a writable project'],
+  ['wr','a',1,3,'Can edit: edit the project, add milestones and jobs'],['fp','a',1,4,'Files page: one table, grouped by folder'],['w','d',1,5,'Get a file, or add one?'],['dw','e',0,5,'Download the file'],['up','a',2,5,'Upload to a writable project'],
   ['own','e',2,6,'Delete your own uploads (confirm, then Undo)']],
  edges:[['s','o'],['o','q'],['q','ro','View','hv'],['q','wr','Write'],['wr','fp'],['fp','w'],['w','dw','Get'],['w','up','Add'],['up','own']],
- notes:['Other milestones appear as outlines. Selecting one brings it into focus.','View-only members can still download files, and update or log hours on jobs assigned to them.','No contract value or payment is shown to members.','Download works for files uploaded in the current tab; the sample files have no content.']}
+ notes:['Other milestones appear as outlines. Selecting one brings it into focus.','View-only members can still download files, and update or log hours on jobs assigned to them.','No contract value or payment amount is shown to members.','Download works for files uploaded in the current tab; the sample files have no content.']},
+
+{group:'Team member', id:'m-call', role:'member', title:'M5. Log a call', goal:'Record time spent on calls with one press, or add it afterwards. No details needed.',
+ nodes:[
+  ['s','s',1,0,'A call starts or ends'],['q','d',1,1,'At your desk?'],
+  ['ds','a',0,2,'Press Start call in the top bar'],['ct','y',0,3,'Timer runs across pages and reloads'],['en','a',0,4,'Press End call'],['sv','y',0,5,'Logged as an At desk call. Toast with Undo'],
+  ['aw','a',2,2,'Time Log: Add a call. Date, start and end only'],['sv2','y',2,3,'Logged as an Away call. Toast with Undo'],
+  ['e','e',1,6,'The admin sees call time per person']],
+ edges:[['s','q'],['q','ds','Yes','hv'],['q','aw','No','hv'],['ds','ct'],['ct','en'],['en','sv'],['aw','sv2'],['sv','e','','hv'],['sv2','e','','hv']],
+ notes:['A call can overlap a booked job slot. Two calls cannot overlap each other.','Calls have no project, job or note, and do not count toward project cost.','Your own calls are listed under the calendar, where you can delete one.']},
+
+{group:'Team member', id:'m-proj', role:'member', title:'M6. Create a project, plan it and raise the invoice', goal:'Self-serve: set a project up, and ask finance to invoice when a milestone is done.',
+ nodes:[
+  ['s','s',1,0,'Projects: New project'],['a1','a',1,1,'Pick client, country, location and team. No contract value'],
+  ['a2','a',1,2,'Add milestones: name, % of the project (never over 100), due date'],['a3','a',1,3,'Create jobs under each milestone'],
+  ['q','d',1,4,'Last job in a milestone Done?'],['r','y',1,5,'Milestone complete: Ready to raise'],['ri','a',1,6,'Press Raise invoice (confirm)'],['e','e',1,7,'Request sent to finance. Undo available']],
+ edges:[['s','a1'],['a1','a2'],['a2','a3'],['a3','q'],['q','r','Yes'],['r','ri'],['ri','e']],
+ notes:['A milestone stays editable until it has been raised. After that it is locked.','Raising the invoice does not send anything to the client. Finance creates and sends it.']},
+
+{group:'Finance', id:'f-price', role:'finance', title:'F1. Price a project', goal:'Add the contract value once, and keep each milestone\'s amount right.',
+ nodes:[
+  ['s','s',1,0,'Overview or Projects: a project without a contract value'],['a','a',1,1,'Add contract value: currency, amount, exchange rate'],
+  ['y','y',1,2,'Each milestone amount = its weightage of the value'],['q','d',1,3,'Does an amount need adjusting?'],
+  ['ad','a',0,4,'Pencil on the amount, before it is invoiced'],['lk','e',2,4,'Invoiced and paid amounts stay as they are'],['e','e',1,5,'Payments page shows the milestone breakup']],
+ edges:[['s','a'],['a','y'],['y','q'],['q','ad','Yes','hv'],['q','lk','No','hv'],['ad','e','','hv'],['lk','e','','hv']],
+ notes:['A project priced in another currency needs an exchange rate. Reports use it to total in rupees. Nothing is filled in for you.','The currency starts from the project\'s country and cannot change once a payment is invoiced.','Admins and team members never see these amounts.']},
+
+{group:'Finance', id:'f-invoice', role:'finance', title:'F2. Invoice and collect', goal:'Turn an invoice request into an invoice, then record the payment by hand.',
+ nodes:[
+  ['s','s',1,0,'Overview: Invoice requests (a toast appears when one arrives)'],['g','a',1,1,'Generate invoice: number, dates, tax, email'],
+  ['d','a',1,2,'Download the invoice file, or Email client'],['m','a',1,3,'Mark as sent (confirm). Status: Invoiced'],
+  ['w','a',1,4,'Awaiting payment: when the money arrives, Mark paid (confirm)'],['y','y',1,5,'Paid, dated today, counted in revenue collected'],
+  ['e','e',1,6,'Overview: filter revenue by month, date range or year']],
+ edges:[['s','g'],['g','d'],['d','m'],['m','w'],['w','y'],['y','e']],
+ notes:['StructFlow does not send email. Email client opens a draft in your mail app; attach the downloaded invoice.','Payment status is always changed by hand, never automatically. Undo paid moves it back to Invoiced.','Reports for finance include project cost, staff cost, margin and job cost estimation (estimated against actual hours at each person\'s rate).']},
 ];
 
 const GAPS = [
-  ['"Mark complete" skips the payment request','The tick button on Milestones sets the milestone to Completed but leaves payment as "Not yet earned", so no request is raised.','Run the same step as job-driven completion (Invoiced or Ready to invoice), or remove the button.'],
+  ['Invoices are not emailed by StructFlow','Email client opens a draft in the finance person\'s own mail app. The invoice is a downloaded file, attached by hand.','Needs the backend: generate a PDF and send it from a company address, with delivery tracking.'],
+  ['Exchange rates are typed by hand','Finance enters one rate per project. Nothing updates it, and there is no history of rates.','Decide the rule with finance: rate on the contract date, or on each payment date.'],
+  ['A department\'s revenue is an estimate','A payment is split by the jobs under its milestone, so a department with no jobs there gets none of it.','Agree the rule with the client (for example by hours or by an explicit split).'],
   ['A project cannot be deleted','Projects can now be edited, but no screen deletes one.','Add delete for admins behind a double confirmation.'],
   ['Settings do not persist','Save Changes shows "Saved", but organization and notification choices are not stored.','Store them, or mark the page as not yet connected.'],
   ['No password change or reset','"Forgot password" says to ask the admin, but the admin has no reset action. New members share one default password.','Needs the backend: invite link, first-login password change and admin reset.'],
@@ -315,7 +349,7 @@ FLOWS.forEach(f=>{
   if(f.group!==lastGroup){ const p=document.createElement('p'); p.textContent=f.group; nav.appendChild(p); lastGroup=f.group; }
   const a=document.createElement('a'); a.href='#'+f.id; a.textContent=f.title; nav.appendChild(a);
   const sec=document.createElement('section'); sec.id=f.id;
-  const roleLabel={admin:'Admin',member:'Team member',both:'Both roles'}[f.role];
+  const roleLabel={admin:'Admin',finance:'Finance',member:'Team member',both:'All roles'}[f.role];
   sec.innerHTML=`<h2>${esc(f.title)} <span class="role ${f.role}">${roleLabel}</span></h2><p class="goal">${esc(f.goal)}</p><div class="canvas">${draw(f)}</div><ul class="notes">${f.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`;
   host.appendChild(sec);
 });

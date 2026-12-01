@@ -10,13 +10,13 @@ import { Button } from './FormField'
 // sidebar step points at the menu button instead. A step with no visible target is skipped.
 const ADMIN_STEPS = [
   { welcome: true, title: 'Welcome to StructFlow', body: 'A two-minute tour of where things live and the shortcuts worth knowing. You can skip it now and replay it any time from your account menu.' },
-  { targets: ['nav', 'menu'], title: 'Everything is in the sidebar', body: 'Workspace has your projects, milestones, jobs and time log. Management has staff and reports.', place: 'right' },
+  { targets: ['nav', 'menu'], title: 'Everything is in the sidebar', body: 'Workspace has your projects, milestones, jobs and time log. Management has staff and reports. Contract values and payments are handled by finance.', place: 'right' },
   { targets: ['search'], title: 'Find anything in a keystroke', body: 'Press ⌘K (Ctrl K on Windows) anywhere to search projects, jobs, people and files.', place: 'bottom' },
-  { route: '/', targets: ['kpis'], title: 'Your morning numbers', body: 'Active projects, open jobs, revenue and completion. Charts and the Needs attention list sit right below.', place: 'bottom' },
-  { route: '/projects', targets: ['create'], title: 'Add a project from anywhere', body: 'This button is always here. Type "Prestige Tech Park Bangalore ₹2.5Cr client Prestige 12 months @Priya" and the fields fill themselves. Open a project to see its milestones and jobs, or use the pencil to edit it.', place: 'bottom' },
+  { route: '/', targets: ['departments'], title: 'One department at a time', body: 'RCC, Steel and Detailing each have their own numbers. Revenue collected can be filtered by month, date range or year.', place: 'bottom' },
+  { route: '/projects', targets: ['create'], title: 'Add a project from anywhere', body: 'This button is always here. Type "Prestige Tech Park Bangalore client Prestige 12 months @Priya" and the fields fill themselves. Open a project to see its milestones and jobs, or use the pencil to edit it.', place: 'bottom' },
   { route: '/jobs', targets: ['action'], title: 'Jobs work the same way', body: 'Type "Column schedule Prestige Towers @Amit !high due fri 8h". Link it to a milestone. When the last job of a milestone is done, its payment request is raised.', place: 'bottom' },
-  { route: '/time-log', targets: ['action'], title: 'Time across the team', body: 'See which job each person has in every time slot. Drag across a person’s empty time to log it for them, or drag a slot to move or resize it.', place: 'bottom' },
-  { route: '/milestones', targets: ['milestones'], title: 'Money lives on milestones', body: 'Milestones carry the money. Open one to see its jobs. When the last one is done, the request goes out automatically or waits here for your approval.', place: 'top' },
+  { route: '/time-log', targets: ['action'], title: 'Time across the team', body: 'See which job each person has in every time slot, and how long each spent on calls. This view is read only.', place: 'bottom' },
+  { route: '/milestones', targets: ['milestones'], title: 'Milestones show progress', body: 'Open one to see its jobs. When the last one is done, the team can raise its invoice, and finance takes it from there.', place: 'top' },
   { targets: ['account'], title: 'You are set', body: 'Replay this tour or sign out from here whenever you like.', place: 'bottom' },
 ]
 
@@ -25,8 +25,17 @@ const MEMBER_STEPS = [
   { route: '/', targets: ['up-next', 'kpis'], title: 'Your work, in order', body: 'Up next lists what you should do now. Start a job or mark it Done right from the row.', place: 'bottom' },
   { targets: ['nav', 'menu'], title: 'Where things live', body: 'Projects you have been added to, My Jobs, your Time Log and Files are all one tap away.', place: 'right' },
   { targets: ['search'], title: 'Find anything fast', body: 'Press ⌘K (Ctrl K on Windows) to search your projects, jobs and files.', place: 'bottom' },
+  { targets: ['call'], title: 'Log calls in one press', body: 'Press Start call when a call begins and End call when it finishes. For a call away from your desk, use Add a call on the Time Log.', place: 'bottom' },
+  { route: '/milestones', targets: ['milestones'], title: 'Projects and milestones', body: 'You can create projects and milestones. When every job in a milestone is done, press Raise invoice to send it to finance.', place: 'top' },
   { route: '/jobs', targets: ['create'], title: 'Add a job by typing a line', body: 'Try "Site visit report Prestige Towers due fri 4h". It fills the project, date and estimate for you. You can add jobs to projects where your admin has given you write access.', place: 'bottom' },
   { route: '/time-log', targets: ['action'], title: 'Log your hours', body: 'Drag across the calendar to log a time slot on a job, then drag it to move or resize it. Only one job can be booked in a time slot. You can also log hours inside any job.', place: 'bottom' },
+  { targets: ['account'], title: 'You are set', body: 'Replay this tour or sign out from here whenever you like.', place: 'bottom' },
+]
+
+const FINANCE_STEPS = [
+  { welcome: true, title: 'Welcome to StructFlow', body: 'A short look at the finance side: contract values, invoices and payments.' },
+  { route: '/', targets: ['kpis'], title: 'What needs you', body: 'Invoice requests from the team, invoices awaiting payment, and revenue collected for any month, range or year.', place: 'bottom' },
+  { route: '/milestones', targets: ['milestones'], title: 'Payments', body: 'Set each project’s contract value, generate invoices, email them, and mark payments by hand.', place: 'top' },
   { targets: ['account'], title: 'You are set', body: 'Replay this tour or sign out from here whenever you like.', place: 'bottom' },
 ]
 
@@ -40,7 +49,7 @@ export default function Tour() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const key = user?.email
-  const steps = useMemo(() => (user?.role === 'admin' ? ADMIN_STEPS : MEMBER_STEPS), [user?.role])
+  const steps = useMemo(() => ({ admin: ADMIN_STEPS, finance: FINANCE_STEPS }[user?.role] || MEMBER_STEPS), [user?.role])
   const [rect, setRect] = useState(null)
   const [missing, setMissing] = useState(false)
   const cardRef = useRef(null)

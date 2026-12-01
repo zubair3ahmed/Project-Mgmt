@@ -26,7 +26,7 @@ export default function CommandPalette() {
   const setOpen = useSearch(s => s.setOpen)
   const toggle = useSearch(s => s.toggle)
   const navigate = useNavigate()
-  const { isAdmin, myProjects, myProjectIds } = useAccess()
+  const { isAdmin, isFinance, myProjects, myProjectIds } = useAccess()
   const tasksAll = useStore(s => s.tasks)
   const staff = useStore(s => s.staff)
   const filesAll = useStore(s => s.files)
@@ -53,23 +53,30 @@ export default function CommandPalette() {
     const term = q.trim().toLowerCase()
     const match = (...fields) => fields.some(f => (f || '').toString().toLowerCase().includes(term))
     const score = (title) => (title.toLowerCase().startsWith(term) ? 0 : 1)
-    const tasks = isAdmin ? tasksAll : tasksAll.filter(t => myProjectIds.has(t.projectId))
-    const files = isAdmin ? filesAll : filesAll.filter(f => myProjectIds.has(f.projectId))
+    const tasks = isFinance ? [] : isAdmin ? tasksAll : tasksAll.filter(t => myProjectIds.has(t.projectId))
+    const files = isFinance ? [] : isAdmin ? filesAll : filesAll.filter(f => myProjectIds.has(f.projectId))
     const projectName = id => myProjects.find(p => p.id === id)?.name || ''
     const clientName = id => clients.find(c => c.id === id)?.name || ''
     const staffName = id => staff.find(s => s.id === id)?.name || ''
 
     const pages = [
-      { to: '/', title: isAdmin ? 'Dashboard' : 'My Work', icon: LayoutDashboard },
-      { to: '/projects', title: 'Projects', icon: FolderKanban },
-      { to: '/jobs', title: isAdmin ? 'Jobs' : 'My Jobs', icon: ListTodo },
-      { to: '/time-log', title: 'Time Log', icon: Clock },
-      { to: '/files', title: 'Files', icon: FileText },
-      ...(isAdmin ? [
-        { to: '/staff', title: 'Staff', icon: Users },
-        { to: '/milestones', title: 'Milestones', icon: Milestone },
+      ...(isFinance ? [
+        { to: '/', title: 'Finance overview', icon: LayoutDashboard },
+        { to: '/projects', title: 'Projects', icon: FolderKanban },
+        { to: '/milestones', title: 'Payments', icon: Milestone },
         { to: '/reports', title: 'Reports', icon: BarChart3 },
-      ] : []),
+      ] : [
+        { to: '/', title: isAdmin ? 'Dashboard' : 'My Work', icon: LayoutDashboard },
+        { to: '/projects', title: 'Projects', icon: FolderKanban },
+        { to: '/milestones', title: 'Milestones', icon: Milestone },
+        { to: '/jobs', title: isAdmin ? 'Jobs' : 'My Jobs', icon: ListTodo },
+        { to: '/time-log', title: 'Time Log', icon: Clock },
+        { to: '/files', title: 'Files', icon: FileText },
+        ...(isAdmin ? [
+          { to: '/staff', title: 'Staff', icon: Users },
+          { to: '/reports', title: 'Reports', icon: BarChart3 },
+        ] : []),
+      ]),
       { to: '/settings', title: 'Settings', icon: Settings },
     ].map(p => ({ ...p, kind: 'Pages', id: 'page' + p.to, sub: 'Go to page' }))
 
@@ -84,7 +91,7 @@ export default function CommandPalette() {
       ...tasks.filter(t => match(t.title, t.id, (t.tags || []).join(' '), staffName(t.assigneeId), t.type, projectName(t.projectId))).map(t => ({
         kind: 'Jobs', id: t.id, title: t.title, sub: `${projectName(t.projectId)} · ${staffName(t.assigneeId)}`, to: `/jobs?task=${t.id}`, icon: ListTodo, status: t.status,
       })).sort(byScore).slice(0, 6),
-      ...(isAdmin ? staff.filter(s => match(s.name, s.role, s.email, (s.skills || []).join(' '))).map(s => ({
+      ...(isAdmin ? staff.filter(s => match(s.name, s.role, s.email, s.department)).map(s => ({
         kind: 'People', id: s.id, title: s.name, sub: s.role, to: `/staff?person=${s.id}`, person: s.name,
       })).sort(byScore).slice(0, 4) : []),
       ...files.filter(f => match(f.name, f.folder)).map(f => ({
@@ -92,7 +99,7 @@ export default function CommandPalette() {
       })).sort(byScore).slice(0, 4),
     ]
     return out
-  }, [q, isAdmin, tasksAll, filesAll, staff, clients, myProjects, myProjectIds])
+  }, [q, isAdmin, isFinance, tasksAll, filesAll, staff, clients, myProjects, myProjectIds])
 
   useEffect(() => { setIdx(0) }, [q])
   useEffect(() => { listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' }) }, [idx, items])
@@ -125,7 +132,7 @@ export default function CommandPalette() {
             value={q}
             onChange={e => setQ(e.target.value)}
             aria-label="Search"
-            placeholder={isAdmin ? 'Search projects, jobs, people, files…' : 'Search your projects, jobs, files…'}
+            placeholder={isFinance ? 'Search projects…' : isAdmin ? 'Search projects, jobs, people, files…' : 'Search your projects, jobs, files…'}
             className="flex-1 h-full bg-transparent text-base text-surface-900 placeholder:text-surface-400 outline-none"
           />
           <kbd className="px-2 py-0.5 rounded-sm border border-surface-300 bg-surface-50 text-xs font-sans text-surface-500">Esc</kbd>

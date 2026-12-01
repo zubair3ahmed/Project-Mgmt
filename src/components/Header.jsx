@@ -11,6 +11,8 @@ import useSearch from '../store/useSearch'
 import useStore from '../store/useStore'
 import useTour from '../store/useTour'
 import Avatar from './Avatar'
+import CallButton from './CallButton'
+import { ROLE_LABEL } from '../lib/access'
 
 const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform)
 
@@ -21,12 +23,12 @@ export default function Header({ title, subtitle, actions }) {
   const logout = useAuth(s => s.logout)
   const setSearchOpen = useSearch(s => s.setOpen)
   const navigate = useNavigate()
-  const { isAdmin, writableProjects, myProjects } = useAccess()
+  const { isAdmin, isFinance, writableProjects, myProjects } = useAccess()
   const openProject = useQuickAdd(s => s.openProject)
   const addJob = useQuickAdd(s => s.addJob)
   const noWrite = !isAdmin && writableProjects.length === 0
   // with no open project allocated there is nowhere to add a job, so the button is left out
-  const noProject = !isAdmin && !myProjects.some(p => !isClosed(p))
+  const noProject = isFinance || (!isAdmin && !myProjects.some(p => !isClosed(p)))
   const setMobileNav = useStore(s => s.setMobileNav)
   const mode = useStore(s => s.workspaceMode)
   const setMode = useStore(s => s.setWorkspaceMode)
@@ -72,11 +74,12 @@ export default function Header({ title, subtitle, actions }) {
           <span className="flex-1 text-left truncate max-sm:hidden">Search</span>
           <kbd className="max-sm:hidden px-1.5 py-0.5 rounded-sm border border-surface-300 bg-surface-50 text-xs font-sans text-surface-500 shrink-0">{isMac ? '⌘ K' : 'Ctrl K'}</kbd>
         </button>
-        {!noProject && <span data-tour="create" className="shrink-0" title={noWrite ? 'You have view-only access. Ask your admin for permission to add jobs.' : undefined}>
+        {!noProject && <span data-tour="create" className="shrink-0" title={noWrite ? 'You have view-only access on your projects.' : undefined}>
           <Button onClick={() => (isAdmin ? openProject() : addJob())} disabled={noWrite} className="h-9 max-sm:w-9 max-sm:px-0" aria-label={isAdmin ? 'Add project' : 'Add job'}>
             <Plus size={16} /> <span className="max-sm:hidden">{isAdmin ? 'Add project' : 'Add job'}</span>
           </Button>
         </span>}
+        <span data-tour="call" className="shrink-0 empty:hidden"><CallButton /></span>
       </div>
 
       <div className="flex items-center justify-end gap-2 shrink-0">
@@ -95,7 +98,7 @@ export default function Header({ title, subtitle, actions }) {
                 <p className="text-sm font-semibold text-surface-900">{user?.name}</p>
                 <p className="text-xs text-surface-500">{user?.title}</p>
                 <span className="inline-block w-fit mt-2 px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 text-xs font-medium">
-                  {user?.role === 'admin' ? 'Admin' : 'Team member'}
+                  {ROLE_LABEL[user?.role]}
                 </span>
               </div>
               <div className="border-t border-surface-100 my-1" />

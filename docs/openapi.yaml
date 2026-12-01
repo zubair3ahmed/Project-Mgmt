@@ -544,12 +544,42 @@ paths:
       responses: { '200': { description: OK } }
   /reports/projects:
     get:
-      summary: "Revenue, staff cost and margin per project."
+      summary: "Revenue, staff cost and margin per project (finance). Admins get hours and job counts only."
       tags: [Custom]
       responses: { '200': { description: OK } }
   /reports/staff:
     get:
-      summary: "On-time rate, utilisation and performance score per person."
+      summary: "On-time rate, hours, call time and performance score per person. Cost and revenue for finance only."
+      tags: [Custom]
+      responses: { '200': { description: OK } }
+  /projects/{id}/commercials:
+    patch:
+      summary: "Set currency, contractValue and fxRate. Re-prices milestones that are not invoiced yet."
+      tags: [Custom]
+      responses: { '200': { description: OK } }
+  /milestones/{id}/invoice-request:
+    post:
+      summary: "Raise the invoice request (ready to requested)."
+      tags: [Custom]
+      responses: { '200': { description: OK } }
+  /milestones/{id}/invoice:
+    post:
+      summary: "Generate the invoice and mark it sent (requested to invoiced). Body: number, date, dueDate, taxPercent, email, notes."
+      tags: [Custom]
+      responses: { '200': { description: OK } }
+  /milestones/{id}/payment:
+    post:
+      summary: "Record the payment (invoiced to paid) with its date. DELETE moves it back to invoiced."
+      tags: [Custom]
+      responses: { '200': { description: OK } }
+  /calls/start:
+    post:
+      summary: "Start the caller's call timer. POST /calls/end saves it as a TimeLog of type call."
+      tags: [Custom]
+      responses: { '200': { description: OK } }
+  /dashboard:
+    get:
+      summary: "Department overview with revenue collected for a month, range or year."
       tags: [Custom]
       responses: { '200': { description: OK } }
 components:
@@ -558,7 +588,7 @@ components:
   schemas:
     Staff:
       type: object
-      required: [name, role, department, email, status]
+      required: [name, role, email, status]
       properties:
         id:
           type: string
@@ -570,7 +600,8 @@ components:
           description: "Job title, e.g. Senior Structural Engineer"
         department:
           type: string
-          enum: [Engineering, Management, Drafting, Administration]
+          enum: [RCC, Steel, Detailing]
+          description: "Required for team members. Empty for the admin and finance staff. Decides the dashboard tab and the department of the jobs they take."
         email:
           type: string
         phone:
@@ -590,9 +621,6 @@ components:
         status:
           type: string
           enum: [active, inactive]
-        skills:
-          type: array
-          items: { type: string }
     Client:
       type: object
       required: [name]
@@ -624,7 +652,7 @@ components:
           type: boolean
     Project:
       type: object
-      required: [name, type, location, country, currency, priority, status, contractValue, managerId]
+      required: [name, clientId, type, location, country, currency, priority, status, managerId]
       properties:
         id:
           type: string
@@ -633,6 +661,7 @@ components:
           type: string
         clientId:
           type: string
+          description: "Required for new projects. Older projects may have none."
         type:
           type: string
           enum: [Residential, Commercial, Industrial, Institutional, Infrastructure]
@@ -643,10 +672,10 @@ components:
           description: "ISO 3166-1 alpha-2."
         currency:
           type: string
-          description: "ISO 4217. contractValue and milestone amounts are in this currency."
+          description: "ISO 4217. Starts from the country; finance can change it until a payment is invoiced. contractValue and milestone amounts are in this currency."
         fxRate:
           type: number
-          description: "Rupees per 1 unit of currency, booked by the admin. 1 for INR. Cross-project totals use it."
+          description: "Rupees per 1 unit of currency, entered by finance. 1 for INR. Cross-project totals use it."
         priority:
           type: string
           enum: [low, medium, high, urgent]
@@ -661,11 +690,14 @@ components:
           format: date
         contractValue:
           type: number
-          description: "Admin only. Omit from member responses."
+          description: "Set by finance (0 until then). Omit from admin and member responses."
         description:
           type: string
         managerId:
           type: string
+        createdById:
+          type: string
+          description: "Team members create their own projects; they are added to the team with write access."
         teamIds:
           type: array
           items: { type: string }
@@ -681,7 +713,7 @@ components:
           description: "0-100, computed from currentStage order."
     Task:
       type: object
-      required: [title, projectId, assigneeId, status, priority, type]
+      required: [title, projectId, assigneeId, status, priority, type, department]
       properties:
         id:
           type: string
@@ -717,6 +749,16 @@ components:
           format: date
           readOnly: true
           description: "Set by the server when status becomes done."
+        department:
+          type: string
+          enum: [RCC, Steel, Detailing]
+          description: "Defaults to the assignee's department."
+        sqft:
+          type: number
+          description: "Required when department is RCC or Detailing."
+        tonnage:
+          type: number
+          description: "Required when department is Steel."
         estimatedHours:
           type: number
         loggedHours:
@@ -783,36 +825,47 @@ components:
           readOnly: true
     TimeLog:
       type: object
-      required: [staffId, projectId, taskId, date, start, end]
+      required: [staffId, type, date, start, end]
       properties:
         id:
           type: string
           readOnly: true
         staffId:
           type: string
+        type:
+          type: string
+          enum: [job, call]
+          description: "job is the default."
+        mode:
+          type: string
+          enum: [desk, away]
+          description: "Calls only. desk: timed with Start call and End call. away: added afterwards."
         projectId:
           type: string
+          description: "Job entries only."
         taskId:
           type: string
+          description: "Job entries only."
         date:
           type: string
           format: date
           description: "Not in the future."
         start:
           type: string
-          description: "Slot start, HH:MM in half-hour steps."
+          description: "Job: HH:MM in half-hour steps. Call: any minute."
         end:
           type: string
-          description: "Slot end, HH:MM, after start."
+          description: "HH:MM, after start."
         hours:
           type: number
           readOnly: true
-          description: "end minus start. 0.5 to 12 per entry."
+          description: "end minus start. Job entries 0.5 to 12. Calls at least one minute."
         description:
           type: string
+          description: "Job entries only."
     Milestone:
       type: object
-      required: [projectId, name, weightage, status, dueDate, paymentAmount, paymentStatus, paymentMode]
+      required: [projectId, name, weightage, status, dueDate, paymentStatus]
       properties:
         id:
           type: string
@@ -836,14 +889,21 @@ components:
           readOnly: true
         paymentAmount:
           type: number
+          description: "Weightage of the contract value; finance may override it before invoicing. Never returned to admin or members."
         paymentStatus:
           type: string
-          enum: [pending, ready, invoiced, paid]
-          description: "pending until its tasks are done, ready (waiting for admin approval), invoiced (request sent), paid."
-        paymentMode:
+          enum: [pending, ready, requested, invoiced, paid]
+          description: "pending until its tasks are done; ready when complete; requested when staff raise the invoice; invoiced when finance has sent it; paid when finance records the payment. Every step after ready is a manual action."
+        requestedById:
           type: string
-          enum: [auto, manual]
-          description: "auto sends the payment request when the last linked task is done; manual sets paymentStatus=ready for an admin to approve."
+          description: "Who raised the invoice request."
+        invoice:
+          type: string
+          description: "JSON { number, date, dueDate, taxPercent, email, notes, sentAt }, set by finance when the invoice is marked sent."
+        paidDate:
+          type: string
+          format: date
+          description: "Set by finance when the payment is recorded. Used for the revenue calendar filter."
     ProjectFile:
       type: object
       required: [projectId, name, folder]
@@ -909,6 +969,7 @@ components:
           description: "bcrypt or argon2. Never returned."
         role:
           type: string
-          enum: [admin, member]
+          enum: [admin, finance, member]
+          description: "finance is for the staff member whose job role is Finance & Accounts."
         staffId:
           type: string

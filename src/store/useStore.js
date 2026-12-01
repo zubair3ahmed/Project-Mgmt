@@ -4,8 +4,8 @@ import { TASKS, PROJECTS, STAFF, CLIENTS, TIME_LOGS, MILESTONES, FILES, ACTIVITI
 
 import useAuth from './useAuth'
 import useToast from './useToast'
-import { milestoneProgress, STAGE_TEMPLATE } from '../lib/payments'
-import { fullMoney, currencyOf } from '../lib/money'
+import { milestoneProgress, STAGE_TEMPLATE, isBilled } from '../lib/payments'
+import { timedCall, isCall } from '../lib/calls'
 
 const ago = h => new Date(Date.now() - h * 3600000).toISOString()
 const actor = () => {
@@ -25,8 +25,8 @@ function withAssigneeAccess(projects, task) {
 
 const merged_ = (projects, old, updates) => (old ? withAssigneeAccess(projects, { ...old, ...updates }) : projects)
 
-// A milestone follows its tasks. When the last linked task is done the milestone completes and its
-// payment request is raised: sent at once (auto) or held as "ready" for an admin to approve (manual).
+// A milestone follows its tasks. When the last linked task is done the milestone completes and is
+// ready for an invoice request, which a person raises. Nothing is sent or marked automatically.
 // Moving a task back out of done reopens the milestone, unless the invoice has already gone out.
 function milestoneEffect(milestones, tasks, ids) {
   let event = null
@@ -36,11 +36,10 @@ function milestoneEffect(milestones, tasks, ids) {
     const pr = milestoneProgress(m, tasks)
     if (!pr.total) return m
     if (pr.complete && m.status !== 'completed') {
-      const auto = m.paymentMode === 'auto'
-      event = { auto, milestone: m }
-      return { ...m, status: 'completed', completedDate: today, paymentStatus: m.paymentStatus === 'pending' ? (auto ? 'invoiced' : 'ready') : m.paymentStatus }
+      event = { milestone: m }
+      return { ...m, status: 'completed', completedDate: today, paymentStatus: m.paymentStatus === 'pending' ? 'ready' : m.paymentStatus }
     }
-    if (!pr.complete && m.status === 'completed' && ['pending', 'ready'].includes(m.paymentStatus)) {
+    if (!pr.complete && m.status === 'completed' && !isBilled(m)) {
       return { ...m, status: pr.done > 0 ? 'in-progress' : 'pending', completedDate: undefined, paymentStatus: 'pending' }
     }
     if (!pr.complete && m.status === 'pending' && pr.done > 0) return { ...m, status: 'in-progress' }
@@ -49,16 +48,12 @@ function milestoneEffect(milestones, tasks, ids) {
   return { milestones: next, event }
 }
 
-function eventMessages(event, projects) {
+function eventMessages(event) {
   if (!event) return null
-  const isAdmin = useAuth.getState().user?.role === 'admin'
   const m = event.milestone
-  const amount = fullMoney(m.paymentAmount, currencyOf(projects.find(p => p.id === m.projectId)))
   return {
-    comment: event.auto ? `completed ${m.name}, so the payment request was sent automatically` : `completed ${m.name}, which is now ready to invoice`,
-    toast: isAdmin
-      ? { title: event.auto ? 'Payment request sent' : 'Milestone complete', detail: `${m.name} · ${amount}${event.auto ? '' : ' · approve it on Milestones'}` }
-      : { title: 'Milestone complete', detail: `${m.name}. Admin has been notified.` },
+    comment: `completed ${m.name}, which is ready for an invoice request`,
+    toast: { title: 'Milestone complete', detail: `${m.name} · raise the invoice from Milestones or the project page` },
   }
 }
 
@@ -81,11 +76,11 @@ const dataFor = mode => mode === 'empty'
   : { tasks: [...TASKS], projects: [...PROJECTS], staff: [...STAFF], clients: [...CLIENTS], timeLogs: [...TIME_LOGS], milestones: [...MILESTONES], files: [...FILES], activities: [...ACTIVITIES], comments: [...SEED_COMMENTS] }
 
 // Workspace data is saved to localStorage and other open tabs are told when it changes (see LiveSync).
-const DATA_KEYS = ['tasks', 'projects', 'staff', 'clients', 'timeLogs', 'milestones', 'files', 'activities', 'comments', 'projectStages', 'workspaceMode']
+const DATA_KEYS = ['activeCalls', 'hideDoneDays', 'tasks', 'projects', 'staff', 'clients', 'timeLogs', 'milestones', 'files', 'activities', 'comments', 'projectStages', 'workspaceMode']
 const persistOptions = {
   name: 'structflow-data',
   // v2 adds per-person project access; older saved demo data is replaced by the new sample data.
-  version: 6,
+  version: 7,
   migrate: () => undefined,
   // Blob URLs only exist in the tab that made them, so attachment links are not saved.
   partialize: s => {
@@ -106,10 +101,25 @@ const persistOptions = {
 const useStore = create(persist((set, get) => ({
   ...dataFor(readMode()),
   workspaceMode: readMode(),
+  activeCalls: {},       // staffId -> when their running call started
+  hideDoneDays: 14,      // done jobs leave the boards after this many days; 0 keeps them
+  setHideDoneDays: hideDoneDays => set({ hideDoneDays }),
+
+  // --- Calls ---
+  startCall: staffId => set(s => ({ activeCalls: { ...s.activeCalls, [staffId]: Date.now() } })),
+  cancelCall: staffId => set(s => { const next = { ...s.activeCalls }; delete next[staffId]; return { activeCalls: next } }),
+  endCall: staffId => {
+    const startedAt = get().activeCalls[staffId]
+    if (!startedAt) return null
+    const call = { ...timedCall(staffId, startedAt), id: nextId('TL') }
+    get().cancelCall(staffId)
+    set(s => ({ timeLogs: [...s.timeLogs, call] }))
+    return call
+  },
   projectStages: [...PROJECT_STAGES],
   setWorkspaceMode: mode => {
     try { localStorage.setItem(MODE_KEY, mode) } catch { /* private mode */ }
-    set({ ...dataFor(mode), workspaceMode: mode })
+    set({ ...dataFor(mode), workspaceMode: mode, activeCalls: {} })
   },
   sidebarCollapsed: false,
   mobileNavOpen: false,
@@ -175,7 +185,7 @@ const useStore = create(persist((set, get) => ({
       projects: s.projects.map(p => p.id === id ? { ...p, ...updates } : p),
       // a changed contract value re-prices milestones that have not been invoiced yet
       milestones: updates.contractValue === undefined ? s.milestones : s.milestones.map(m =>
-        m.projectId === id && !['invoiced', 'paid'].includes(m.paymentStatus) ? { ...m, paymentAmount: Math.round((updates.contractValue * m.weightage) / 100) } : m
+        m.projectId === id && !isBilled(m) ? { ...m, paymentAmount: Math.round((updates.contractValue * m.weightage) / 100) } : m
       ),
     })),
 
@@ -225,7 +235,7 @@ const useStore = create(persist((set, get) => ({
       const tasks = s.tasks.map(t => t.id === id ? { ...t, ...updates } : t)
       const touched = old ? [old.milestoneId, updates.milestoneId ?? old.milestoneId].filter(Boolean) : []
       const res = milestoneEffect(s.milestones, tasks, touched)
-      fx = eventMessages(res.event, s.projects)
+      fx = eventMessages(res.event)
       if (fx) notes.push(fx.comment)
       const ts = new Date().toISOString()
       return {
@@ -247,7 +257,7 @@ const useStore = create(persist((set, get) => ({
         t.id === taskId ? { ...t, status: newStatus, completedDate: newStatus === 'done' ? new Date().toISOString().split('T')[0] : undefined } : t
       )
       const res = old?.milestoneId ? milestoneEffect(s.milestones, tasks, [old.milestoneId]) : { milestones: s.milestones, event: null }
-      fx = eventMessages(res.event, s.projects)
+      fx = eventMessages(res.event)
       const sys = []
       if (changed) sys.push(`moved this from ${STATUS_LABEL[old.status]} to ${STATUS_LABEL[newStatus]}`)
       if (fx) sys.push(fx.comment)
@@ -318,7 +328,7 @@ const useStore = create(persist((set, get) => ({
       tasks: s.tasks.map(t =>
         t.id === log.taskId ? { ...t, loggedHours: (t.loggedHours || 0) + log.hours } : t
       ),
-      activities: [{ id: nextId('A'), type: 'time_logged', userId: log.staffId, taskId: log.taskId, projectId: log.projectId, timestamp: new Date().toISOString(), message: `logged ${log.hours} hours` }, ...s.activities],
+      activities: isCall(log) ? s.activities : [{ id: nextId('A'), type: 'time_logged', userId: log.staffId, taskId: log.taskId, projectId: log.projectId, timestamp: new Date().toISOString(), message: `logged ${log.hours} hours` }, ...s.activities],
     })),
 
   updateTimeLog: (id, updates) =>
@@ -351,26 +361,38 @@ const useStore = create(persist((set, get) => ({
 
   // --- Milestone CRUD ---
   addMilestone: (milestone) =>
-    set(s => ({
-      milestones: [...s.milestones, { paymentMode: 'manual', ...milestone, id: nextId('M'), status: 'pending', paymentStatus: 'pending' }],
-    })),
+    set(s => {
+      const contract = s.projects.find(p => p.id === milestone.projectId)?.contractValue || 0
+      return { milestones: [...s.milestones, { ...milestone, paymentAmount: Math.round((contract * milestone.weightage) / 100), id: nextId('M'), status: 'pending', paymentStatus: 'pending' }] }
+    }),
 
   updateMilestone: (id, updates) =>
     set(s => ({
-      milestones: s.milestones.map(m => m.id === id ? { ...m, ...updates } : m),
+      milestones: s.milestones.map(m => {
+        if (m.id !== id) return m
+        const next = { ...m, ...updates }
+        // a new weightage or project re-prices the milestone, unless finance typed an amount or it is billed
+        if (!isBilled(m) && updates.paymentAmount === undefined && (updates.weightage !== undefined || updates.projectId !== undefined)) {
+          const contract = s.projects.find(p => p.id === next.projectId)?.contractValue || 0
+          next.paymentAmount = Math.round((contract * next.weightage) / 100)
+        }
+        return next
+      }),
     })),
 
+  // only offered for a milestone with no jobs (such as the work order); otherwise its jobs complete it
   completeMilestone: (id) =>
     set(s => ({
       milestones: s.milestones.map(m =>
-        m.id === id ? { ...m, status: 'completed', completedDate: new Date().toISOString().split('T')[0] } : m
+        m.id === id ? { ...m, status: 'completed', completedDate: new Date().toISOString().split('T')[0], paymentStatus: m.paymentStatus === 'pending' ? 'ready' : m.paymentStatus } : m
       ),
     })),
 
-  updatePaymentStatus: (id, status) =>
+  // --- Payments ---
+  updatePaymentStatus: (id, status, extra = {}) =>
     set(s => ({
       milestones: s.milestones.map(m =>
-        m.id === id ? { ...m, paymentStatus: status } : m
+        m.id === id ? { ...m, ...extra, paymentStatus: status, paidDate: status === 'paid' ? extra.paidDate || new Date().toISOString().split('T')[0] : undefined } : m
       ),
     })),
 
@@ -384,7 +406,7 @@ const useStore = create(persist((set, get) => ({
     const created = STAGE_TEMPLATE.map(([name, weightage], i) => ({
       id: nextId('M'), projectId, name, weightage,
       dueDate: new Date(start + step * (i + 1)).toISOString().split('T')[0],
-      status: 'pending', paymentStatus: 'pending', paymentMode: 'manual',
+      status: 'pending', paymentStatus: 'pending',
       paymentAmount: Math.round((project.contractValue || 0) * weightage / 100),
     }))
     set(s => ({ milestones: [...s.milestones, ...created] }))

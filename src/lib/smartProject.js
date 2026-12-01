@@ -2,12 +2,13 @@ import { DATE_WORD, iso, parseDatePhrase } from './smartTask'
 
 export const PROJECT_TYPES = ['Residential', 'Commercial', 'Industrial', 'Institutional', 'Infrastructure']
 export const TYPE_MONTHS = { Residential: 12, Commercial: 12, Industrial: 6, Institutional: 12, Infrastructure: 18 }
-const TYPE_SKILLS = {
-  Residential: ['RCC Design', 'Foundation Design', 'Detailing'],
-  Commercial: ['RCC Design', 'Steel Structures', 'ETABS'],
-  Industrial: ['Steel Structures', 'Foundation Design', 'STAAD Pro'],
-  Institutional: ['RCC Design', 'Seismic Design', 'ETABS'],
-  Infrastructure: ['Post-Tensioning', 'Seismic Design', 'Foundation Design'],
+// which departments a project of each type usually needs
+const TYPE_DEPARTMENTS = {
+  Residential: ['RCC', 'Detailing'],
+  Commercial: ['RCC', 'Steel', 'Detailing'],
+  Industrial: ['Steel', 'Detailing'],
+  Institutional: ['RCC', 'Detailing'],
+  Infrastructure: ['RCC', 'Steel'],
 }
 
 const TYPE_PATTERNS = [
@@ -59,16 +60,16 @@ export function suggestManager({ staff, projects }) {
 }
 
 export function suggestTeam({ type, managerId, staff, tasks }, limit = 3) {
-  const skills = TYPE_SKILLS[type] || []
+  const wanted = TYPE_DEPARTMENTS[type] || []
   return staff
-    .filter(s => s.status === 'active' && s.id !== managerId && s.department !== 'Administration' && s.department !== 'Management')
-    .map(s => {
-      const open = tasks.filter(t => t.assigneeId === s.id && t.status !== 'done').length
-      return { s, score: s.skills.filter(k => skills.includes(k)).length * 3 - open * 0.5 }
+    .filter(x => x.status === 'active' && x.id !== managerId && x.department && !/manager/i.test(x.role))
+    .map(x => {
+      const open = tasks.filter(t => t.assigneeId === x.id && t.status !== 'done').length
+      return { x, score: (wanted.includes(x.department) ? 3 : 0) - open * 0.5 }
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
-    .map(x => x.s)
+    .map(r => r.x)
 }
 
 export function parseProjectText(raw, { clients, staff, projects }, now = new Date()) {

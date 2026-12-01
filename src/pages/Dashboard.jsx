@@ -1,5 +1,12 @@
 import MilestoneProgress from '../components/MilestoneProgress'
-import { formatMoney, currencyOf, toBase } from '../lib/money'
+import { formatMoney, toBase } from '../lib/money'
+import Tabs from '../components/Tabs'
+import PeriodFilter from '../components/PeriodFilter'
+import PaymentBadge from '../components/PaymentBadge'
+import { DEPARTMENTS, departmentShare } from '../lib/departments'
+import { defaultPeriod, paidIn, periodLabel } from '../lib/period'
+import { jobLogs, callMinutes, formatMinutes } from '../lib/calls'
+import { useState } from 'react'
 import EmptyState from '../components/EmptyState'
 import { Rocket } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -40,38 +47,47 @@ function Section({ title, to, children, className = '' }) {
   )
 }
 
+// One department at a time: a mixed view does not help the admin, so there is no "all" tab.
 function AdminDashboard() {
-  const projects = useStore(s => s.projects)
-  const tasks = useStore(s => s.tasks)
+  const allProjects = useStore(s => s.projects)
+  const allTasks = useStore(s => s.tasks)
   const staff = useStore(s => s.staff)
   const milestones = useStore(s => s.milestones)
   const timeLogs = useStore(s => s.timeLogs)
+  const [department, setDepartment] = useState(() => { try { return sessionStorage.getItem('structflow-department') || 'RCC' } catch { return 'RCC' } })
+  const [period, setPeriod] = useState(defaultPeriod)
+  const choose = d => { setDepartment(d); try { sessionStorage.setItem('structflow-department', d) } catch { /* private mode */ } }
+
+  const tasks = allTasks.filter(t => t.department === department)
+  const projectIds = new Set(tasks.map(t => t.projectId))
+  const projects = allProjects.filter(p => projectIds.has(p.id))
+  const team = staff.filter(s => s.status === 'active' && s.department === department)
+  const teamIds = new Set(team.map(s => s.id))
 
   const activeProjects = projects.filter(p => p.status === 'in-progress')
   const doneCount = tasks.filter(t => t.status === 'done').length
   const open = tasks.filter(t => t.status !== 'done')
   const overdue = open.filter(t => t.dueDate && dayDiff(t.dueDate) < 0)
-  // projects can be priced in different currencies, so totals are in rupees
-  const inBase = status => milestones.filter(m => m.paymentStatus === status).reduce((s, m) => s + toBase(m.paymentAmount, projects.find(p => p.id === m.projectId)), 0)
-  const collected = inBase('paid')
-  const pending = inBase('pending')
+  // a payment belongs to departments in proportion to the jobs under its milestone; totals are in rupees
+  const collected = paidIn(milestones, period).reduce((n, m) => n + toBase(m.paymentAmount, allProjects.find(p => p.id === m.projectId)) * departmentShare(m, allTasks, department), 0)
   const donePct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0
 
   const statusData = STATUS_SERIES.map(s => ({ ...s, value: tasks.filter(t => t.status === s.key).length }))
 
   const byDate = {}
-  timeLogs.forEach(l => { byDate[l.date] = (byDate[l.date] || 0) + l.hours })
+  jobLogs(timeLogs).filter(l => tasks.some(t => t.id === l.taskId)).forEach(l => { byDate[l.date] = (byDate[l.date] || 0) + l.hours })
   const hoursData = Object.keys(byDate).sort().slice(-7).map(d => ({
     label: new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
     value: byDate[d],
   }))
   const totalHours = hoursData.reduce((s, d) => s + d.value, 0)
+  const onCalls = callMinutes(timeLogs.filter(l => teamIds.has(l.staffId)))
 
   const rank = t => (t.dueDate && dayDiff(t.dueDate) < 0 ? 0 : 1) * 10 + ({ urgent: 0, high: 1, medium: 2, low: 3 }[t.priority] ?? 4)
   const attention = [...open].sort((a, b) => rank(a) - rank(b) || (a.dueDate || '9').localeCompare(b.dueDate || '9')).slice(0, 5)
-  const upcoming = milestones.filter(m => m.status !== 'completed').sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 3)
+  const upcoming = milestones.filter(m => m.status !== 'completed' && tasks.some(t => t.milestoneId === m.id)).sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 3)
 
-  if (projects.length === 0 && tasks.length === 0) {
+  if (allProjects.length === 0 && allTasks.length === 0) {
     return (
       <div className="flex flex-col h-full">
         <Header title="Dashboard" subtitle={new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })} />
@@ -80,8 +96,8 @@ function AdminDashboard() {
             description="Numbers, charts and what needs attention appear here once there is work to track. Three steps get you started."
             steps={[
               { title: 'Add your team', desc: 'Engineers, drafters and managers who will pick up jobs.', label: 'Add staff', to: '/staff' },
-              { title: 'Create a project', desc: 'One typed line is enough: name, client, value and duration.', label: 'New project', to: '/projects' },
-              { title: 'Create a job', desc: 'Link it to a milestone so finishing the last one raises its payment request.', label: 'New job', to: '/jobs' },
+              { title: 'Create a project', desc: 'One typed line is enough: name, client and duration.', label: 'New project', to: '/projects' },
+              { title: 'Create a job', desc: 'Link it to a milestone so the milestone can be invoiced when its jobs are done.', label: 'New job', to: '/jobs' },
             ]} />
         </div>
       </div>
@@ -93,12 +109,23 @@ function AdminDashboard() {
       <Header title="Dashboard" subtitle={new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })} />
       <div className="flex-1 overflow-y-auto p-6">
         <div className="flex flex-col gap-6">
+          <div data-tour="departments">
+            <Tabs active={department} onChange={choose} tabs={DEPARTMENTS.map(d => ({ id: d, label: d, count: allTasks.filter(t => t.department === d && t.status !== 'done').length, tone: d === department ? 'brand' : 'gray' }))} />
+            <p className="mt-2 text-xs text-surface-500">{team.length} {department} team member{team.length === 1 ? '' : 's'} · tab counts are open jobs · {department} team call time: {formatMinutes(onCalls)}</p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-sm font-semibold text-surface-900">Revenue collected: {periodLabel(period)}</h2>
+            <PeriodFilter value={period} onChange={setPeriod} />
+          </div>
+
           <div data-tour="kpis" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard label="Active projects" value={<AnimatedNumber value={activeProjects.length} />} sub={`${projects.length} total`} />
+            <StatCard label="Revenue collected" value={<span data-revenue><AnimatedNumber value={collected} format={formatMoney} /></span>} sub={`${department} share, in rupees`} />
+            <StatCard label="Active projects" value={<AnimatedNumber value={activeProjects.length} />} sub={`${projects.length} with ${department} jobs`} />
             <StatCard label="Open jobs" value={<AnimatedNumber value={open.length} />} sub={overdue.length ? `${overdue.length} overdue` : 'None overdue'} />
-            <StatCard label="Revenue collected" value={<AnimatedNumber value={collected} format={formatMoney} />} sub={`${formatMoney(pending)} pending`} />
             <StatCard label="Jobs completed" value={<AnimatedNumber value={donePct} format={n => `${Math.round(n)}%`} />} sub={`${doneCount} of ${tasks.length}`} />
           </div>
+          <p className="-mt-3 text-xs text-surface-500">A payment counts toward a department in proportion to its jobs under that milestone (or in the project, if the milestone has none).</p>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-5 gap-6">
             <Section title="Job status" className="xl:col-span-2">
@@ -150,19 +177,20 @@ function AdminDashboard() {
                     </li>
                   )
                 })}
-                {attention.length === 0 && <li className="py-6 text-sm text-surface-500 text-center">Nothing needs attention</li>}
+                {attention.length === 0 && <li className="py-6 text-sm text-surface-500 text-center">No open {department} jobs</li>}
               </ul>
             </Section>
 
             <Section title="Upcoming milestones" to="/milestones" className="lg:col-span-2">
               <ul className="flex flex-col gap-4">
+                {upcoming.length === 0 && <li className="py-6 text-sm text-surface-500 text-center">No upcoming milestones with {department} jobs</li>}
                 {upcoming.map(m => (
                   <li key={m.id} className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-surface-900 truncate">{m.name}</p>
                       <p className="text-xs text-surface-500">{projects.find(p => p.id === m.projectId)?.name} · {new Date(m.dueDate + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p>
                     </div>
-                    <span className="text-sm font-semibold text-surface-900 font-mono shrink-0">{formatMoney(m.paymentAmount, currencyOf(projects.find(p => p.id === m.projectId)))}</span>
+                    <PaymentBadge status={m.paymentStatus} />
                   </li>
                 ))}
               </ul>
@@ -171,6 +199,7 @@ function AdminDashboard() {
 
           <Section title="Active projects" to="/projects">
             <ul className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {activeProjects.length === 0 && <li className="text-sm text-surface-500">No active projects with {department} jobs</li>}
               {activeProjects.map(p => (
                 <li key={p.id}>
                   <Link to={`/projects/${p.id}`} className="block group">
