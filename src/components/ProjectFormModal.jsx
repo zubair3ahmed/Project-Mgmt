@@ -399,7 +399,7 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
         </FormField>
 
         {!editing && (
-          <Checkbox checked={stageTemplate} onChange={e => setStageTemplate(e.target.checked)} label="Start with the six stage milestones" supporting="Work Order through Roof Details, weighted 5, 10, 25, 20, 30 and 10%. You can edit them afterwards." />
+          <Checkbox checked={stageTemplate} onChange={e => setStageTemplate(e.target.checked)} label="Start with the six stage milestones" supporting="Work Order through Roof Details. Finance sets what each is worth; you can edit the dates afterwards." />
         )}
 
         {!editing && (

@@ -167,7 +167,7 @@ function Board({ project, milestones, jobs, write, isAdmin, canRaise, closed, on
   const canMove = t => !closed && (isAdmin || (write && isMine(t)))
 
   async function useTemplate() {
-    const ok = await confirm({ title: 'Create the six stage milestones?', message: `“${project.name}” gets the six delivery stages as milestones, weighted 5, 10, 25, 20, 30 and 10 percent.`, confirmLabel: 'Create milestones' })
+    const ok = await confirm({ title: 'Create the six stage milestones?', message: `“${project.name}” gets the six delivery stages as milestones. Finance sets what each one is worth.`, confirmLabel: 'Create milestones' })
     if (!ok) return
     const ids = addFromTemplate(project.id)
     useToast.getState().show({ title: `${ids.length} milestones created`, detail: project.name, actions: [{ label: 'Undo', onClick: () => useStore.getState().removeMilestones(ids) }] })

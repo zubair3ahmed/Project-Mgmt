@@ -7,6 +7,7 @@ import EmptyState from '../../components/EmptyState'
 import PaymentBadge from '../../components/PaymentBadge'
 import InvoiceModal from '../../components/InvoiceModal'
 import CommercialsModal from '../../components/CommercialsModal'
+import BreakupModal from '../../components/BreakupModal'
 import { FormField, Input, Select, Button } from '../../components/FormField'
 import useStore from '../../store/useStore'
 import useToast from '../../store/useToast'
@@ -22,6 +23,7 @@ export default function Payments({ projectId }) {
   const [status, setStatus] = useState('all')
   const [invoiceId, setInvoiceId] = useState(null)
   const [contract, setContract] = useState(null)
+  const [breakup, setBreakup] = useState(null)
   const [pricing, setPricing] = useState(null)
   const [amount, setAmount] = useState('')
 
@@ -46,14 +48,19 @@ export default function Payments({ projectId }) {
         const list = milestones.filter(m => m.projectId === p.id)
         const all = allMilestones.filter(m => m.projectId === p.id)
         const split = all.reduce((n, m) => n + (m.paymentAmount || 0), 0)
+        const shares = all.reduce((n, m) => n + (m.weightage || 0), 0)
+        const unshared = all.filter(m => !(m.weightage > 0)).length
         return (
           <section key={p.id} aria-label={p.name}>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
                 {!projectId && <h2 className="text-sm font-semibold text-surface-900"><Link to={`/projects/${p.id}`} className="hover:text-brand-700">{p.name}</Link></h2>}
-                <p className="text-xs text-surface-500">Contract {p.contractValue ? fullMoney(p.contractValue, code) : 'not added yet'}{p.contractValue && all.length && split !== p.contractValue ? <span className="text-warning-dark font-medium"> · milestone amounts add up to {fullMoney(split, code)}</span> : ''}</p>
+                <p className="text-xs text-surface-500">Contract {p.contractValue ? fullMoney(p.contractValue, code) : 'not added yet'}{all.length > 0 && (shares !== 100 || unshared > 0) ? <span className="text-warning-dark font-medium"> · {unshared > 0 ? `${unshared === all.length ? 'milestone breakup not set' : `${unshared} milestone${unshared > 1 ? 's' : ''} without a share`}` : `shares add up to ${+shares.toFixed(2)}%, should be 100%`}</span> : p.contractValue && all.length && split !== p.contractValue ? <span className="text-warning-dark font-medium"> · milestone amounts add up to {fullMoney(split, code)}</span> : ''}</p>
               </div>
-              <Button size="sm" variant="secondary" onClick={() => setContract(p)}>{p.contractValue ? 'Edit contract value' : 'Add contract value'}</Button>
+              <div className="flex gap-2">
+                {all.length > 0 && <Button size="sm" variant="secondary" onClick={() => setBreakup(p)}>Set breakup</Button>}
+                <Button size="sm" variant="secondary" onClick={() => setContract(p)}>{p.contractValue ? 'Edit contract value' : 'Add contract value'}</Button>
+              </div>
             </div>
             <div className="bg-surface-0 border border-surface-300 rounded-lg shadow-sm overflow-x-auto">
               <table data-m-hide="2" className="data-table w-full text-sm">
@@ -62,7 +69,7 @@ export default function Payments({ projectId }) {
                   {list.map(m => (
                     <tr key={m.id}>
                       <td className="px-4 py-3"><p className="font-medium text-surface-800">{m.name}</p>{m.invoice && <p className="text-2xs text-surface-500">{m.invoice.number}</p>}{m.paidDate && <p className="text-2xs text-surface-500">Paid {m.paidDate}</p>}</td>
-                      <td className="px-4 py-3 font-mono text-surface-600">{m.weightage}%</td>
+                      <td className="px-4 py-3 font-mono text-surface-600">{m.weightage ? `${m.weightage}%` : '—'}</td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <span className="font-mono text-surface-800">{fullMoney(m.paymentAmount, code)}</span>
                         {!isBilled(m) && <button type="button" onClick={() => { setPricing(m); setAmount(String(m.paymentAmount)) }} aria-label={`Change the amount for ${m.name}`} className="ml-1 w-7 h-7 inline-flex items-center justify-center rounded-md align-middle text-surface-500 hover:bg-surface-100"><Pencil size={12} /></button>}
@@ -88,10 +95,11 @@ export default function Payments({ projectId }) {
       })}
       <InvoiceModal milestoneId={invoiceId} onClose={() => setInvoiceId(null)} />
       <CommercialsModal project={contract} onClose={() => setContract(null)} />
+      <BreakupModal project={breakup} onClose={() => setBreakup(null)} />
       <Modal open={!!pricing} onClose={() => setPricing(null)} title="Milestone amount">
         {pricing && (
           <form onSubmit={saveAmount} className="space-y-4">
-            <FormField label={`Amount (${currencyOf(projects.find(p => p.id === pricing.projectId))})`} required hint={`${pricing.name} is ${pricing.weightage}% of the contract. Changing the contract value or weightage recalculates this.`}>
+            <FormField label={`Amount (${currencyOf(projects.find(p => p.id === pricing.projectId))})`} required hint={`${pricing.name} is ${pricing.weightage ? `${pricing.weightage}% of the contract` : 'not given a share yet'}. Changing the contract value or the breakup recalculates this.`}>
               <Input type="number" min="0" value={amount} onChange={e => setAmount(e.target.value)} placeholder="e.g. 500000" required />
             </FormField>
             <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={() => setPricing(null)}>Cancel</Button><Button type="submit">Save amount</Button></div>

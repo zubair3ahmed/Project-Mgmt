@@ -362,8 +362,8 @@ const useStore = create(persist((set, get) => ({
   // --- Milestone CRUD ---
   addMilestone: (milestone) =>
     set(s => {
-      const contract = s.projects.find(p => p.id === milestone.projectId)?.contractValue || 0
-      return { milestones: [...s.milestones, { ...milestone, paymentAmount: Math.round((contract * milestone.weightage) / 100), id: nextId('M'), status: 'pending', paymentStatus: 'pending' }] }
+      // the breakup (weightage) and amount are set by finance afterwards
+      return { milestones: [...s.milestones, { weightage: 0, paymentAmount: 0, ...milestone, id: nextId('M'), status: 'pending', paymentStatus: 'pending' }] }
     }),
 
   updateMilestone: (id, updates) =>
@@ -403,11 +403,11 @@ const useStore = create(persist((set, get) => ({
     const start = new Date(project.startDate || Date.now()).getTime()
     const end = new Date(project.endDate || start + 180 * 86400000).getTime()
     const step = (end - start) / STAGE_TEMPLATE.length
-    const created = STAGE_TEMPLATE.map(([name, weightage], i) => ({
-      id: nextId('M'), projectId, name, weightage,
+    const created = STAGE_TEMPLATE.map(([name], i) => ({
+      id: nextId('M'), projectId, name, weightage: 0,
       dueDate: new Date(start + step * (i + 1)).toISOString().split('T')[0],
       status: 'pending', paymentStatus: 'pending',
-      paymentAmount: Math.round((project.contractValue || 0) * weightage / 100),
+      paymentAmount: 0,
     }))
     set(s => ({ milestones: [...s.milestones, ...created] }))
     return created.map(m => m.id)

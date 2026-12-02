@@ -23,7 +23,7 @@ export function invoiceHtml({ invoice, milestone, project, client, company, code
 <p class="m">${esc(company)}<br>Date: ${esc(invoice.date)}<br>Due: ${esc(invoice.dueDate || 'On receipt')}</p>
 <p><b>Bill to</b><br>${esc(client?.name || 'Client')}${client?.contact ? `<br>${esc(client.contact)}` : ''}${invoice.email ? `<br>${esc(invoice.email)}` : ''}</p>
 <p><b>Project</b><br>${esc(project.name)}, ${esc(project.location)}</p>
-<table>${row(`${milestone.name} (${milestone.weightage}% of the contract)`, fullMoney(t.amount, code))}${t.tax ? row(`Tax at ${invoice.taxPercent}%`, fullMoney(t.tax, code)) : ''}${row('Amount due', fullMoney(t.total, code), true)}</table>
+<table>${row(milestone.weightage > 0 ? `${milestone.name} (${milestone.weightage}% of the contract)` : milestone.name, fullMoney(t.amount, code))}${t.tax ? row(`Tax at ${invoice.taxPercent}%`, fullMoney(t.tax, code)) : ''}${row('Amount due', fullMoney(t.total, code), true)}</table>
 ${invoice.notes ? `<p class="m">${esc(invoice.notes)}</p>` : ''}
 </body></html>`
 }

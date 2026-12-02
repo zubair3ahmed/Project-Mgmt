@@ -1,4 +1,3 @@
-import { STAGE_TEMPLATE } from '../lib/payments'
 import { useState } from 'react'
 import Header from '../components/Header'
 import { FormField, Input, Select, Button, Toggle } from '../components/FormField'
@@ -53,13 +52,12 @@ export default function Settings() {
             <div className="bg-surface-0 border border-surface-300 rounded-lg shadow-sm p-6 space-y-4">
               <div>
                 <p className="text-xs text-surface-500 mb-1">The six delivery stages</p>
-                <p className="text-xs text-surface-400 mb-2">Used as the starting milestones of a new project</p>
+                <p className="text-xs text-surface-400 mb-2">Used as the starting milestones of a new project. Finance sets what each one is worth.</p>
                 <div className="space-y-2">
                   {projectStages.map(stage => (
                     <div key={stage.id} className="flex items-center gap-3 py-2">
                       <span className="w-6 h-6 rounded-md bg-surface-100 text-surface-500 text-xs flex items-center justify-center font-medium">{stage.order}</span>
                       <span className="text-sm text-surface-700">{stage.name}</span>
-                      <span className="text-xs font-mono text-surface-500 ml-auto">{STAGE_TEMPLATE[stage.order - 1]?.[1]}%</span>
                     </div>
                   ))}
                 </div>
