@@ -146,12 +146,12 @@ create table time_logs (
   check (mode in ('desk', 'away'))
 );
 
--- Project stage. weightage % of contractValue is the payment due when it is complete. Staff with write access plan milestones; finance handles the money.
+-- Project stage. weightage % of contractValue is the payment due when it is complete. Staff with write access and admins add milestones (name, project, due date); only finance sets weightage and amounts.
 create table milestones (
   id text primary key,
   project_id text not null references projects(id) on delete restrict,
   name text not null,
-  weightage integer not null,
+  weightage numeric(14,2),
   status text not null,
   due_date date not null,
   completed_date date,

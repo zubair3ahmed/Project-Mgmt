@@ -4,31 +4,25 @@ import { FormField, Input, Select, Button } from './FormField'
 import useStore from '../store/useStore'
 import useToast from '../store/useToast'
 
-const EMPTY = { name: '', projectId: '', weightage: '', dueDate: '' }
+const EMPTY = { name: '', projectId: '', dueDate: '' }
 
-// Name, project, share of the project and due date. Amounts are finance's job.
+// Name, project and due date. How much each milestone is worth is finance's job, so there is no percentage or amount here.
 export default function MilestoneFormModal({ open, milestone, projectId, projects, onClose }) {
-  const milestones = useStore(s => s.milestones)
-  const [form, setForm] = useState(EMPTY)
+    const [form, setForm] = useState(EMPTY)
   const [error, setError] = useState('')
 
   useEffect(() => {
     if (!open) return
     setError('')
-    setForm(milestone ? { name: milestone.name, projectId: milestone.projectId, weightage: String(milestone.weightage), dueDate: milestone.dueDate } : { ...EMPTY, projectId: projectId || '' })
+    setForm(milestone ? { name: milestone.name, projectId: milestone.projectId, dueDate: milestone.dueDate } : { ...EMPTY, projectId: projectId || '' })
   }, [open, milestone, projectId])
 
-  const others = milestones.filter(m => m.projectId === form.projectId && m.id !== milestone?.id).reduce((n, m) => n + m.weightage, 0)
-  const left = Math.max(0, 100 - others)
   const set = patch => { setError(''); setForm(f => ({ ...f, ...patch })) }
 
   function submit(e) {
     e.preventDefault()
-    const weightage = Number(form.weightage)
     if (!form.name.trim() || !form.projectId || !form.dueDate) { setError('Add the name, project and due date.'); return }
-    if (!(weightage >= 1)) { setError('Weightage must be at least 1%.'); return }
-    if (weightage > left) { setError(`Only ${left}% of this project is left. Lower this weightage, or lower another milestone first.`); return }
-    const data = { name: form.name.trim(), projectId: form.projectId, weightage, dueDate: form.dueDate }
+    const data = { name: form.name.trim(), projectId: form.projectId, dueDate: form.dueDate }
     if (milestone) useStore.getState().updateMilestone(milestone.id, data)
     else useStore.getState().addMilestone(data)
     useToast.getState().show({ title: milestone ? 'Milestone saved' : 'Milestone added', detail: data.name })
@@ -47,14 +41,9 @@ export default function MilestoneFormModal({ open, milestone, projectId, project
             {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </Select>
         </FormField>
-        <div className="grid grid-cols-2 gap-4">
-          <FormField label="Weightage (%)" required hint={form.projectId ? `Share of the project. ${left}% left.` : 'Share of the project, 1 to 100'}>
-            <Input type="number" min="1" max="100" value={form.weightage} onChange={e => set({ weightage: e.target.value })} placeholder="e.g. 25" />
-          </FormField>
-          <FormField label="Due date" required>
-            <Input type="date" value={form.dueDate} onChange={e => set({ dueDate: e.target.value })} />
-          </FormField>
-        </div>
+        <FormField label="Due date" required>
+          <Input type="date" value={form.dueDate} onChange={e => set({ dueDate: e.target.value })} />
+        </FormField>
         {error && <p className="text-xs text-danger" role="alert">{error}</p>}
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>

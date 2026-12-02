@@ -80,7 +80,7 @@ th{background:#f2f4f7;font-size:12px;color:var(--ink2);border-top:0}
         <tr><td>Time log</td><td>View only: everyone's slots, and call time per person</td><td>No access</td><td>Their own calendar and calls: add, edit, delete. One job per time slot</td></tr>
         <tr><td>Files</td><td>All projects. Upload, delete any</td><td>No access</td><td>Their projects. Upload where they have write access; delete their own</td></tr>
         <tr><td>Staff</td><td>Add, edit, deactivate, activate, view profile. Department RCC, Steel or Detailing</td><td>No access</td><td>No page. Can open a short person card from an avatar</td></tr>
-        <tr><td>Milestones</td><td>Create, edit, delete. See the invoice stage, no amounts</td><td>Payments page: breakup, amounts</td><td>Create and edit where they can edit the project. Raise invoice. No amounts</td></tr>
+        <tr><td>Milestones</td><td>Create, edit, delete (name, project, due date). See the invoice stage. No shares or amounts</td><td>Payments page: set the breakup (the % of each milestone), change amounts</td><td>Create and edit where they can edit the project. Raise invoice. No shares or amounts</td></tr>
         <tr><td>Invoices and payments</td><td>No access</td><td>Generate and email invoices. Mark paid by hand (never automatic)</td><td>Raise an invoice request on a completed milestone</td></tr>
         <tr><td>Reports</td><td>Delivery, hours and calls, filtered by project or person, with CSV. No money</td><td>Project cost, margin, staff cost, job cost estimation, with CSV</td><td>No access (redirects home)</td></tr>
         <tr><td>Settings</td><td>Organization, milestone template, job types, notifications</td><td>Notifications only</td><td>Notifications only</td></tr>
@@ -120,8 +120,8 @@ const FLOWS = [
 
 {group:'All roles', id:'handoff', role:'both', title:'End to end: from project to payment', goal:'How work passes between the team, the system and finance.', lanes:['Team member','StructFlow','Finance'],
  nodes:[
-  ['p','s',0,0,'Create the project with its client'],['cv','a',2,1,'Add the contract value, and the exchange rate if not in rupees'],
-  ['m','a',0,2,'Add milestones as a % of the project'],['t','a',0,3,'Create jobs under each milestone'],['dn','a',0,4,'Do the work and mark jobs Done'],
+  ['p','s',0,0,'Create the project with its client'],['cv','a',2,1,'Add the contract value, and set each milestone\'s share'],
+  ['m','a',0,2,'Add milestones: name and due date'],['t','a',0,3,'Create jobs under each milestone'],['dn','a',0,4,'Do the work and mark jobs Done'],
   ['q','d',1,4,'Last job in the milestone?'],['wait','y',1,5,'Milestone stays open. Progress updates'],
   ['mc','y',1,6,'Milestone complete: Ready to raise'],['ri','a',0,7,'Raise invoice'],['gi','a',2,7,'Generate the invoice, email it, mark it sent'],
   ['pd','a',2,8,'Client pays: mark Paid by hand'],['rv','e',1,9,'Counts in revenue collected']],
@@ -131,11 +131,10 @@ const FLOWS = [
 {group:'Admin', id:'a-setup', role:'admin', title:'A1. Set up an empty workspace', goal:'The order that makes the numbers work: people, project, milestones, then jobs.',
  nodes:[
   ['s','s',1,0,'Dashboard: "Your workspace is ready"'],['t','a',1,1,'1. Add team members on Staff'],['pr','a',1,2,'2. Add a project from the top bar. Choose team and access'],
-  ['q','d',1,3,'Start with the six stage milestones?'],['tm','a',0,4,'Keep the box ticked: 5, 10, 25, 20, 30, 10 %'],['cu','a',2,4,'Untick it and add custom milestones'],
-  ['w','d',1,5,'Weightages total 100%?'],['fx','x',2,5,'Warning on the project. Edit weightages'],
-  ['tk','a',1,6,'3. Add jobs under each milestone'],['e','e',1,7,'Dashboard fills with live numbers']],
- edges:[['s','t'],['t','pr'],['pr','q'],['q','tm','Yes','hv'],['q','cu','No','hv'],['tm','w','','vh'],['cu','w','','B'],['w','fx','No'],['w','tk','Yes'],['tk','e']],
- notes:['The six delivery stages are the milestone template; there is no separate stage tracker.','The warning does not block you: jobs can be created while weightages are off.']},
+  ['q','d',1,3,'Start with the six stage milestones?'],['tm','a',0,4,'Keep the box ticked: the six delivery stages'],['cu','a',2,4,'Untick it and add custom milestones'],
+  ['tk','a',1,5,'3. Add jobs under each milestone'],['e','e',1,6,'Dashboard fills with live numbers']],
+ edges:[['s','t'],['t','pr'],['pr','q'],['q','tm','Yes','hv'],['q','cu','No','hv'],['tm','tk','','vh'],['cu','tk','','vh'],['tk','e']],
+ notes:['The six delivery stages are the milestone template; there is no separate stage tracker.','Milestones have a name and a due date. What each is worth is set by finance, who sees it; the admin does not.']},
 
 {group:'Admin', id:'a-project', role:'admin', title:'A2. Create a project from one line', goal:'One typed sentence fills the form. Team members create projects the same way.',
  nodes:[
@@ -185,7 +184,7 @@ const FLOWS = [
   ['c','y',1,3,'Completes by itself: Ready to raise'],['rs','a',1,4,'Anyone on the project raises the invoice'],['fn','y',1,5,'Finance invoices and records payment'],['e','e',1,6,'Admin sees each stage, not the money'],
   ['ro','d',3,3,'A job leaves Done?'],['re','y',3,4,'Reopens if not yet invoiced']],
  edges:[['s','o'],['o','q'],['q','op','No'],['q','c','Yes'],['c','rs'],['rs','fn'],['fn','e'],['c','ro','Later'],['ro','re','Yes']],
- notes:['The admin can add, edit and delete milestones like the team. Only the weightage is entered; amounts come from finance.','A milestone with an invoice request, invoice or payment is locked.','A milestone with no jobs can be completed by hand.']},
+ notes:['The admin can add, edit and delete milestones like the team: a name, a project and a due date. Neither sees what a milestone is worth, because finance sets its share and amount.','A milestone with an invoice request, invoice or payment is locked.','A milestone with no jobs can be completed by hand.']},
 
 {group:'Admin', id:'a-staff', role:'admin', title:'A7. Manage the team', goal:'Add people, and take access away only on purpose.',
  nodes:[
@@ -203,7 +202,7 @@ const FLOWS = [
   ['sl','a',0,3,'Needs attention: overdue and due soon'],['mg','a',1,3,'Revenue collected: filter by month, date range or year'],['pe','a',2,3,'Time Log and Reports: slots, hours and call time'],['pj','a',3,3,'Project board: milestones and their jobs'],
   ['ac1','e',0,4,'Reassign or reprioritise'],['ac2','e',1,4,'Ask finance about an invoice'],['ac3','e',2,4,'Inform bonus and salary review'],['ac4','e',3,4,'Unblock the milestone that is behind']],
  edges:[['s','k'],['k','q'],['q','sl','Slipping','hv'],['q','mg','Money'],['q','pe','People','hv'],['q','pj','A project','hv'],['sl','ac1'],['mg','ac2'],['pe','ac3'],['pj','ac4']],
- notes:['There is no mixed view: each department has its own tab.','A payment counts toward a department in proportion to the jobs it has under that milestone, or in the project when the milestone has none.','Project progress is the share of the project whose milestones are achieved.']},
+ notes:['There is no mixed view: each department has its own tab.','A payment counts toward a department in proportion to the jobs it has under that milestone, or in the project when the milestone has none.','Project progress is the share of milestones achieved. Every milestone counts the same.']},
 
 {group:'Admin', id:'a-time', role:'admin', title:'A9. Time, calls and report download', goal:'See which job holds each person\'s time and how long they spent on calls. View only.',
  nodes:[
@@ -264,18 +263,18 @@ const FLOWS = [
 {group:'Team member', id:'m-proj', role:'member', title:'M6. Create a project, plan it and raise the invoice', goal:'Self-serve: set a project up, and ask finance to invoice when a milestone is done.',
  nodes:[
   ['s','s',1,0,'Projects: New project'],['a1','a',1,1,'Pick client, country, location and team. No contract value'],
-  ['a2','a',1,2,'Add milestones: name, % of the project (never over 100), due date'],['a3','a',1,3,'Create jobs under each milestone'],
+  ['a2','a',1,2,'Add milestones: name, project and due date. No amounts or percentages'],['a3','a',1,3,'Create jobs under each milestone'],
   ['q','d',1,4,'Last job in a milestone Done?'],['r','y',1,5,'Milestone complete: Ready to raise'],['ri','a',1,6,'Press Raise invoice (confirm)'],['e','e',1,7,'Request sent to finance. Undo available']],
  edges:[['s','a1'],['a1','a2'],['a2','a3'],['a3','q'],['q','r','Yes'],['r','ri'],['ri','e']],
- notes:['A milestone stays editable until it has been raised. After that it is locked.','Raising the invoice does not send anything to the client. Finance creates and sends it.']},
+ notes:['A milestone stays editable until it has been raised. After that it is locked.','You raise the invoice without knowing what the milestone is worth: finance works out the amount.','Raising the invoice does not send anything to the client. Finance creates and sends it.']},
 
-{group:'Finance', id:'f-price', role:'finance', title:'F1. Price a project', goal:'Add the contract value once, and keep each milestone\'s amount right.',
+{group:'Finance', id:'f-price', role:'finance', title:'F1. Price a project and split it', goal:'Add the contract value, then decide what each milestone is worth. Only finance sees this.',
  nodes:[
   ['s','s',1,0,'Overview or Projects: a project without a contract value'],['a','a',1,1,'Add contract value: currency, amount, exchange rate'],
-  ['y','y',1,2,'Each milestone amount = its weightage of the value'],['q','d',1,3,'Does an amount need adjusting?'],
-  ['ad','a',0,4,'Pencil on the amount, before it is invoiced'],['lk','e',2,4,'Invoiced and paid amounts stay as they are'],['e','e',1,5,'Payments page shows the milestone breakup']],
- edges:[['s','a'],['a','y'],['y','q'],['q','ad','Yes','hv'],['q','lk','No','hv'],['ad','e','','hv'],['lk','e','','hv']],
- notes:['A project priced in another currency needs an exchange rate. Reports use it to total in rupees. Nothing is filled in for you.','The currency starts from the project\'s country and cannot change once a payment is invoiced.','Admins and team members never see these amounts.']},
+  ['b','a',1,2,'Set breakup: a % for each milestone, or the standard split'],['y','y',1,3,'Each milestone amount = its share of the value'],
+  ['q','d',1,4,'Does an amount need adjusting?'],['ad','a',0,5,'Pencil on the amount, before it is invoiced'],['lk','e',2,5,'Invoiced and paid amounts stay as they are'],['e','e',1,6,'Payments page shows the breakup and amounts']],
+ edges:[['s','a'],['a','b'],['b','y'],['y','q'],['q','ad','Yes','hv'],['q','lk','No','hv'],['ad','e','','hv'],['lk','e','','hv']],
+ notes:['The team adds milestones with a name and a due date only. Overview lists projects whose shares do not add up to 100%.','A project priced in another currency needs an exchange rate. Reports use it to total in rupees. Nothing is filled in for you.','The currency starts from the project\'s country and cannot change once a payment is invoiced.','Admins and team members never see the shares or the amounts. Project progress counts every milestone equally, so it cannot give the split away.']},
 
 {group:'Finance', id:'f-invoice', role:'finance', title:'F2. Invoice and collect', goal:'Turn an invoice request into an invoice, then record the payment by hand.',
  nodes:[

@@ -29,15 +29,16 @@ npm run docs:backend # regenerate docs/openapi.yaml, schema.sql, BACKEND.md from
   amounts. Members never see pay rates. Finance signs in as the staff record whose role is `Finance & Accounts` (`lib/roles.js`).
 - **Departments** are RCC, Steel and Detailing (`lib/departments.js`). Every team member and every job has one; the admin dashboard has a
   tab per department, with no mixed view. A job needs sq.ft (RCC, Detailing) or tonnage (Steel).
-- **Money lives on milestones only, and belongs to finance.** A milestone is a weightage % of the project (staff set it); its amount is
+- **Money lives on milestones only, and belongs to finance.** A milestone's weightage % and amount are set by finance only (`BreakupModal`);
+  staff and admins add milestones with just a name and due date, and never see shares or amounts. Its amount is
   weightage x contract value until finance changes it. Tasks carry no amount. When the last linked task is done the milestone completes
   and is `ready`; a person on the project presses **Raise invoice** (`requested`); finance generates and sends the invoice (`invoiced`)
-  and records payment by hand (`paid`, with `paidDate`). Nothing is automatic. Staff and admins can create and edit milestones.
+  and records payment by hand (`paid`, with `paidDate`). Nothing is automatic. Staff and admins can create and edit milestones (name, project, due date).
 - **Currencies:** each project has a country, currency and `fxRate` (rupees per unit, typed by finance; never hard-code
   rates). Project and milestone amounts show in the project currency; cross-project totals use `toBase` (`lib/money.js`).
   Flags are SVG (`components/Flag.jsx`), not emoji. Location search (`lib/places.js`) uses Google Places when
   `GOOGLE_MAPS_API_KEY` is set (dev and Vercel only, never in the committed `dist/`), else a built-in city list.
-- Order of setup: project (with client), then milestones (weightages total 100%), then tasks. Staff can create projects.
+- Order of setup: project (with client), then milestones, then tasks (finance sets the milestone shares, which should total 100%). Staff can create projects.
 - Task and project creation use one typed line ("Column schedule Prestige Towers @Amit !high due fri 8h").
   The parser is rule-based (`src/lib/smartTask.js`, `smartProject.js`), not an LLM.
 
@@ -49,7 +50,8 @@ npm run docs:backend # regenerate docs/openapi.yaml, schema.sql, BACKEND.md from
   **Calls** (`lib/calls.js`) are `type: 'call'` entries with no job: Start call / End call in the top bar (`mode: 'desk'`), or Add a call (tap the day, when it ended and how long; no time lists)
   on the Time Log (`mode: 'away'`). They may overlap job slots but not each other, and the admin sees call time per person.
 - **Done jobs hide** from boards after `hideDoneDays` (default 14; admin can change; `lib/doneJobs.js`). Nothing is deleted.
-- **Progress is milestone achievement** (weightage of completed milestones), drawn with `components/MilestoneProgress.jsx`.
+- **Progress is milestone achievement**: completed milestones over all milestones, each counted equally (never by weightage, which would
+  leak finance's breakup). Drawn with `components/MilestoneProgress.jsx`.
 - **Access is per project:** `write` (edit the project and milestones, add jobs, upload files) or `read` (view only). People see only
   projects they are on. Anyone with write access, and admins, can change the team. Anyone can update status and log hours on jobs assigned to them. Rules live in `lib/access.js`.
 - **A completed project is read-only** (`isClosed` in `lib/access.js`) until an admin reopens it; finance can still

@@ -39,7 +39,7 @@ Generated from `src/design-system/backendSpec.js`. Regenerate with `npm run docs
 - Every change to a task's status, assignee, priority or due date inserts a TaskComment with type="system" (the History tab).
 - TimeLog create, update and delete must recompute Task.loggedHours.
 - One person can book only one job in a time slot: two of their time entries may never overlap, for the same task or different tasks. Slots may touch (one ends when the next starts). Reject an overlapping create or update.
-- Milestone payment amount = Project.contractValue x weightage / 100, until finance overrides it. Total weightage per project must not exceed 100 and should equal 100.
+- Milestone payment amount = Project.contractValue x weightage / 100, until finance overrides it. Only finance sets weightage and amounts. Milestones created by staff or admins start at weightage 0.
 - Money lives on the milestone only. Tasks never carry an amount; they link to a milestone through Task.milestoneId.
 - When the last task linked to a milestone becomes done, set the milestone to completed and paymentStatus to ready. Nothing is invoiced automatically. Moving a task back out of done reopens the milestone unless it is already invoiced or paid.
 - Anyone with write access to the project (and admins) may create and edit its milestones, from the six-stage template or as custom ones. A milestone with an invoice request, invoice or payment cannot be edited or deleted.
@@ -49,7 +49,7 @@ Generated from `src/design-system/backendSpec.js`. Regenerate with `npm run docs
 - Done jobs older than the configured number of days (default 14, or never) are hidden from boards for everyone. They are not deleted and still count toward milestones and reports.
 - A job needs a department. sqft is required for RCC and Detailing jobs; tonnage for Steel jobs. A new job needs a client chosen first, then one of that client's projects.
 - Project access is per person: write may edit the project and its milestones, add jobs and upload files; read may only view it. Either may change status and log hours on jobs assigned to them. Anyone with write access, and admins, may change the team and access. A person who creates a project is added with write access. When an admin assigns a job to someone outside the project, add them with read access.
-- Project progress = sum of weightage of completed milestones / total weightage.
+- Project progress = completed milestones / all milestones, each counted equally. It must not use weightage, so nobody but finance can work the breakup out.
 - A project can be set to completed only when it has milestones, all of them are completed and every job is done. A completed project is read-only (milestones, jobs, hours, files, access) until an admin reopens it. Milestone.paymentStatus may still be updated.
 - Enforce role scoping on the server. The React app hides UI by role but the API must refuse the request too.
 - Members and admins must never receive contractValue, paymentAmount, invoices or fxRate; only finance does. Members must never receive hourlyRate or monthlySalary.
@@ -220,14 +220,14 @@ Time a person spent: a job time slot (type=job) or a call (type=call). Creating,
 
 ### Milestone  `/milestones`
 
-Project stage. weightage % of contractValue is the payment due when it is complete. Staff with write access plan milestones; finance handles the money.
+Project stage. weightage % of contractValue is the payment due when it is complete. Staff with write access and admins add milestones (name, project, due date); only finance sets weightage and amounts.
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
 | id | id |  | read-only |
 | projectId | id -> Project | yes |  |
 | name | string | yes |  |
-| weightage | integer | yes | Percent of contract value. Sum per project should be 100. |
+| weightage | number |  | money. Percent of contract value, set by finance (0 until then). Sum per project must not exceed 100 and should be 100. Never returned to admin or members. |
 | status | pending \| in-progress \| completed | yes |  |
 | dueDate | date | yes |  |
 | completedDate | date |  | read-only |
@@ -292,7 +292,8 @@ Login accounts. role decides what the UI and API expose. staffId links an accoun
 | GET | `/reports/projects` | admin, finance | Revenue, staff cost and margin per project (finance). Admins get hours and job counts only. |
 | GET | `/reports/staff` | admin, finance | On-time rate, hours, call time and performance score per person. Cost and revenue for finance only. |
 | PATCH | `/projects/{id}/commercials` | finance | Set currency, contractValue and fxRate. Re-prices milestones that are not invoiced yet. |
-| POST | `/milestones/{id}/invoice-request` | admin, member with write access | Raise the invoice request (ready to requested). |
+| POST | `/milestones/{id}/invoice-request` | admin, member with write access | Raise the invoice request (ready to requested). No amount or share is needed or returned. |
+| PATCH | `/projects/{id}/breakup` | finance | Set weightage for each of the project's milestones (total at most 100). Re-prices milestones that are not invoiced yet. |
 | POST | `/milestones/{id}/invoice` | finance | Generate the invoice and mark it sent (requested to invoiced). Body: number, date, dueDate, taxPercent, email, notes. |
 | POST | `/milestones/{id}/payment` | finance | Record the payment (invoiced to paid) with its date. DELETE moves it back to invoiced. |
 | POST | `/calls/start` | member | Start the caller's call timer. POST /calls/end saves it as a TimeLog of type call. |

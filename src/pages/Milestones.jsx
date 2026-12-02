@@ -56,8 +56,8 @@ export default function MilestonesPage() {
   async function handleTemplate(project) {
     const ok = await confirm({
       title: 'Create the six stage milestones?',
-      message: `“${project.name}” gets Work Order, Framing Layout, Foundation & Columns, Plinth & Substructure, Floor Beam & Slab and Roof, weighted 5, 10, 25, 20, 30 and 10 percent.`,
-      details: ['You can edit the weightage and dates of each one afterwards.'],
+      message: `“${project.name}” gets the six delivery stages as milestones: Work Order, Framing Layout, Foundation & Columns, Plinth & Substructure, Floor Beam & Slab and Roof.`,
+      details: ['Finance sets what each one is worth. You can edit the dates afterwards.'],
       confirmLabel: 'Create milestones',
     })
     if (!ok) return
@@ -68,7 +68,7 @@ export default function MilestonesPage() {
   async function handleDelete(m) {
     const ok = await confirm({
       title: 'Delete this milestone?',
-      message: `“${m.name}” (${m.weightage}% of the project) will be removed.`,
+      message: `“${m.name}” will be removed from the project.`,
       confirmLabel: 'Delete milestone',
       tone: 'danger',
     })
@@ -117,20 +117,18 @@ export default function MilestonesPage() {
         {Object.entries(projectGroups).map(([projectId, ms]) => {
           const project = projects.find(p => p.id === projectId)
           const may = canEdit(project)
-          const w = allMilestones.filter(x => x.projectId === projectId).reduce((n, x) => n + x.weightage, 0)
           return (
             <div key={projectId}>
               <div className="mb-3">
                 <h3 className="text-sm font-semibold text-surface-900">{project?.name}</h3>
-                <p className="text-2xs text-surface-500">{project?.type}{w !== 100 && <span className="text-warning-dark font-medium"> · weightage adds up to {w}%, should be 100%</span>}{isClosed(project) && <span className="font-medium text-surface-600"> · Completed project: read-only</span>}</p>
+                <p className="text-2xs text-surface-500">{project?.type}{isClosed(project) && <span className="font-medium text-surface-600"> · Completed project: read-only</span>}</p>
               </div>
 
               <div data-tour="milestones" className="bg-surface-0 border border-surface-300 rounded-lg shadow-sm overflow-hidden">
-                <table data-m-hide="2 4" className="data-table w-full text-sm">
+                <table data-m-hide="3" className="data-table w-full text-sm">
                   <thead>
                     <tr>
                       <th className="text-left px-4 py-3">Milestone</th>
-                      <th className="text-left px-4 py-3">Weightage</th>
                       <th className="text-left px-4 py-3">Status</th>
                       <th className="text-left px-4 py-3">Due Date</th>
                       <th className="text-left px-4 py-3">Invoice</th>
@@ -155,14 +153,6 @@ export default function MilestonesPage() {
                           </button>
                           {mayRaise && <Button size="sm" className="mt-2 md:hidden" onClick={() => raiseInvoiceWithConfirm(m)}><Send size={12} /> Raise invoice</Button>}
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            <div className="w-16 h-1 bg-surface-100 rounded-full overflow-hidden">
-                              <div className="h-full bg-brand-400 rounded-full" style={{ width: `${m.weightage}%` }} />
-                            </div>
-                            <span className="text-xs font-mono text-surface-500">{m.weightage}%</span>
-                          </div>
-                        </td>
                         <td className="px-4 py-3"><StatusBadge status={m.status} /></td>
                         <td className="px-4 py-3 text-xs text-surface-500">{m.dueDate}</td>
                         <td className="px-4 py-3">
@@ -181,7 +171,7 @@ export default function MilestonesPage() {
                           </div>
                         </td>
                       </tr>
-                      {open.has(m.id) && <tr><td colSpan={6} className="p-0 bg-surface-25"><ProgressPanel m={m} tasks={tasks} staff={staff} /></td></tr>}
+                      {open.has(m.id) && <tr><td colSpan={5} className="p-0 bg-surface-25"><ProgressPanel m={m} tasks={tasks} staff={staff} /></td></tr>}
                       </Fragment>
                     )})}
                   </tbody>
@@ -192,7 +182,7 @@ export default function MilestonesPage() {
         })}
         {(filterProject === 'all' ? editable : editable.filter(p => p.id === filterProject)).filter(p => !allMilestones.some(m => m.projectId === p.id)).map(p => (
           <div key={p.id} className="rounded-lg border border-dashed border-surface-300 bg-surface-0 p-5 flex flex-wrap items-center justify-between gap-4">
-            <div><p className="text-sm font-semibold text-surface-900">{p.name} has no milestones</p><p className="text-xs text-surface-500 mt-0.5">Start from the six delivery stages, or add your own. Weightages should add up to 100%.</p></div>
+            <div><p className="text-sm font-semibold text-surface-900">{p.name} has no milestones</p><p className="text-xs text-surface-500 mt-0.5">Start from the six delivery stages, or add your own.</p></div>
             <div className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => handleTemplate(p)}>Use stage template</Button><Button size="sm" onClick={() => setEditing({ projectId: p.id })}>Add milestone</Button></div>
           </div>
         ))}
@@ -213,7 +203,7 @@ const TASK_TONE = { done: 'bg-success-light text-success-dark border-success-bor
 function ProgressPanel({ m, tasks, staff }) {
   const pr = milestoneProgress(m, tasks)
   const note = {
-    ready: 'Every job is done. Raise the invoice to send the request to finance.',
+    ready: 'Every job is done. Raise the invoice to send the request to finance. Finance works out the amount.',
     requested: `The invoice request is with finance${m.requestedBy ? `, raised by ${m.requestedBy}` : ''}.`,
     invoiced: 'Finance has sent the invoice to the client.',
     paid: 'The client has paid this milestone.',
@@ -222,7 +212,7 @@ function ProgressPanel({ m, tasks, staff }) {
     <div className="px-6 py-4 flex flex-col gap-4 border-t border-surface-200">
       <div>
         <div className="flex items-baseline justify-between text-xs mb-1.5">
-          <span className="font-semibold text-surface-800">Milestone progress · {m.weightage}% of the project</span>
+          <span className="font-semibold text-surface-800">Milestone progress</span>
           <span className="font-mono font-semibold text-surface-700">{pr.done} of {pr.total} jobs</span>
         </div>
         <ProgressBar value={pr.pct} />

@@ -559,7 +559,12 @@ paths:
       responses: { '200': { description: OK } }
   /milestones/{id}/invoice-request:
     post:
-      summary: "Raise the invoice request (ready to requested)."
+      summary: "Raise the invoice request (ready to requested). No amount or share is needed or returned."
+      tags: [Custom]
+      responses: { '200': { description: OK } }
+  /projects/{id}/breakup:
+    patch:
+      summary: "Set weightage for each of the project's milestones (total at most 100). Re-prices milestones that are not invoiced yet."
       tags: [Custom]
       responses: { '200': { description: OK } }
   /milestones/{id}/invoice:
@@ -865,7 +870,7 @@ components:
           description: "Job entries only."
     Milestone:
       type: object
-      required: [projectId, name, weightage, status, dueDate, paymentStatus]
+      required: [projectId, name, status, dueDate, paymentStatus]
       properties:
         id:
           type: string
@@ -875,8 +880,8 @@ components:
         name:
           type: string
         weightage:
-          type: integer
-          description: "Percent of contract value. Sum per project should be 100."
+          type: number
+          description: "Percent of contract value, set by finance (0 until then). Sum per project must not exceed 100 and should be 100. Never returned to admin or members."
         status:
           type: string
           enum: [pending, in-progress, completed]

@@ -5,6 +5,7 @@ import StatCard from '../../components/StatCard'
 import PeriodFilter from '../../components/PeriodFilter'
 import InvoiceModal from '../../components/InvoiceModal'
 import CommercialsModal from '../../components/CommercialsModal'
+import BreakupModal from '../../components/BreakupModal'
 import { Button } from '../../components/FormField'
 import useStore from '../../store/useStore'
 import { formatMoney, fullMoney, currencyOf, toBase } from '../../lib/money'
@@ -27,6 +28,7 @@ export default function FinanceHome() {
   const [period, setPeriod] = useState(defaultPeriod)
   const [invoiceId, setInvoiceId] = useState(null)
   const [contract, setContract] = useState(null)
+  const [breakup, setBreakup] = useState(null)
 
   const projectOf = id => projects.find(p => p.id === id)
   const total = list => list.reduce((n, m) => n + toBase(m.paymentAmount, projectOf(m.projectId)), 0)
@@ -34,6 +36,8 @@ export default function FinanceHome() {
   const awaiting = milestones.filter(m => m.paymentStatus === 'invoiced')
   const collected = paidIn(milestones, period)
   const unpriced = projects.filter(p => !p.contractValue)
+  // milestones exist, but one has no share or the shares do not add up to 100%
+  const unsplit = projects.filter(p => { const ms = milestones.filter(m => m.projectId === p.id); return ms.length > 0 && (ms.some(m => !(m.weightage > 0)) || ms.reduce((n, m) => n + (m.weightage || 0), 0) !== 100) })
 
   const row = (m, action) => (
     <li key={m.id} className="flex flex-wrap items-center gap-3 py-3">
@@ -73,6 +77,19 @@ export default function FinanceHome() {
           </Card>
         )}
 
+        {unsplit.length > 0 && (
+          <Card title="Milestone breakup not set" note="The team adds milestones without a value. Share the contract between them so each one has an amount.">
+            <ul className="divide-y divide-surface-200">
+              {unsplit.map(p => (
+                <li key={p.id} className="flex items-center justify-between gap-3 py-2">
+                  <Link to={`/projects/${p.id}`} className="text-sm font-medium text-surface-800 hover:text-brand-700">{p.name}</Link>
+                  <Button size="sm" onClick={() => setBreakup(p)}>Set breakup</Button>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+
         <Card title="Invoice requests" note="Raised by the team when a milestone is complete.">
           {requested.length ? <ul className="divide-y divide-surface-200">{requested.map(m => row(m, <Button size="sm" onClick={() => setInvoiceId(m.id)}>Generate invoice</Button>))}</ul>
             : <p className="text-sm text-surface-500 py-4">No requests waiting. They appear here when someone raises an invoice on a completed milestone.</p>}
@@ -85,6 +102,7 @@ export default function FinanceHome() {
       </div>
       <InvoiceModal milestoneId={invoiceId} onClose={() => setInvoiceId(null)} />
       <CommercialsModal project={contract} onClose={() => setContract(null)} />
+      <BreakupModal project={breakup} onClose={() => setBreakup(null)} />
     </div>
   )
 }

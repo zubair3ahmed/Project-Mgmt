@@ -75,7 +75,7 @@ export default function CommercialsModal({ project, onClose }) {
             {errors.fxRate && <p className="text-xs text-danger" role="alert">{errors.fxRate}</p>}
           </FormField>
         )}
-        <p className="text-xs text-surface-500">Each milestone’s amount is its weightage of this value. Invoiced and paid milestones keep their amounts.</p>
+        <p className="text-xs text-surface-500">Each milestone’s amount is its share of this value, set with Set breakup. Invoiced and paid milestones keep their amounts.</p>
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
           <Button type="submit">Save contract</Button>

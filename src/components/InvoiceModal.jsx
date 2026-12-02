@@ -40,7 +40,7 @@ export default function InvoiceModal({ milestoneId, onClose }) {
 
   async function markSent(e) {
     e.preventDefault()
-    if (!(milestone.paymentAmount > 0)) { setError('Set the project’s contract value first, so the milestone has an amount.'); return }
+    if (!(milestone.paymentAmount > 0)) { setError(!(project.contractValue > 0) ? 'Set the project’s contract value first, so the milestone has an amount.' : 'Set the milestone breakup first, so this milestone has an amount.'); return }
     if (!form.number.trim() || !form.date) { setError('Add the invoice number and date.'); return }
     if (!validEmail) { setError('Add the email address the invoice goes to.'); return }
     const ok = await confirm({ title: 'Mark this invoice as sent?', message: `${form.number} for ${fullMoney(totals.total, code)} will show as Invoiced.`, details: ['StructFlow does not send email by itself. Send it from your mail app first, with the downloaded invoice attached.'], confirmLabel: 'Mark as sent' })
@@ -55,7 +55,7 @@ export default function InvoiceModal({ milestoneId, onClose }) {
       <form onSubmit={markSent} noValidate className="space-y-4">
         <div className="rounded-lg border border-surface-300 bg-surface-50 p-3 text-sm">
           <p className="font-semibold text-surface-900">{milestone.name}</p>
-          <p className="text-surface-600">{project.name} · {client?.name || 'No client'} · {milestone.weightage}% of the contract</p>
+          <p className="text-surface-600">{project.name} · {client?.name || 'No client'} · {milestone.weightage > 0 ? `${milestone.weightage}% of the contract` : 'Breakup not set'}</p>
         </div>
         <div className="grid grid-cols-3 gap-4">
           <FormField label="Invoice number" required><Input disabled={sent} value={form.number} onChange={e => set({ number: e.target.value })} placeholder="e.g. INV-2026-001" /></FormField>
