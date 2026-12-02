@@ -3,8 +3,9 @@ import { formatMoney, toBase } from '../lib/money'
 import Tabs from '../components/Tabs'
 import PeriodFilter from '../components/PeriodFilter'
 import PaymentBadge from '../components/PaymentBadge'
-import { DEPARTMENTS, departmentShare } from '../lib/departments'
-import { defaultPeriod, paidIn, periodLabel } from '../lib/period'
+import { DEPARTMENTS } from '../lib/departments'
+import { departmentTotals } from '../lib/departmentMoney'
+import { defaultPeriod, periodLabel } from '../lib/period'
 import { jobLogs, callMinutes, formatMinutes } from '../lib/calls'
 import { useState } from 'react'
 import EmptyState from '../components/EmptyState'
@@ -68,8 +69,8 @@ function AdminDashboard() {
   const doneCount = tasks.filter(t => t.status === 'done').length
   const open = tasks.filter(t => t.status !== 'done')
   const overdue = open.filter(t => t.dueDate && dayDiff(t.dueDate) < 0)
-  // a payment belongs to departments in proportion to the jobs under its milestone; totals are in rupees
-  const collected = paidIn(milestones, period).reduce((n, m) => n + toBase(m.paymentAmount, allProjects.find(p => p.id === m.projectId)) * departmentShare(m, allTasks, department), 0)
+  // the money figures are the department amounts finance entered on each milestone, in rupees
+  const money = departmentTotals(milestones, allProjects, department, period)
   const donePct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0
 
   const statusData = STATUS_SERIES.map(s => ({ ...s, value: tasks.filter(t => t.status === s.key).length }))
@@ -116,12 +117,17 @@ function AdminDashboard() {
           </div>
 
           <div data-tour="kpis" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard label="Revenue collected" value={<span data-revenue><AnimatedNumber value={collected} format={formatMoney} /></span>} sub={`${department} share · ${periodLabel(period)}`} />
+            <StatCard label="Revenue collected" value={<span data-money="collected"><AnimatedNumber value={money.collected} format={formatMoney} /></span>} sub={`${department} · ${periodLabel(period)}`} />
+            <StatCard label="Cost" value={<span data-money="cost"><AnimatedNumber value={money.cost} format={formatMoney} /></span>} sub="All milestones" />
+            <StatCard label="Receivables" value={<span data-money="receivables"><AnimatedNumber value={money.receivables} format={formatMoney} /></span>} sub="Not yet paid" />
+            <StatCard label="Profit margin" value={<span data-money="margin">{money.margin === null ? '—' : <AnimatedNumber value={money.margin} format={n => `${Math.round(n)}%`} />}</span>} sub={money.margin === null ? 'No figures yet' : `${formatMoney(money.revenue - money.cost)} on ${formatMoney(money.revenue)}`} />
+          </div>
+          <p className="-mt-3 text-xs text-surface-500">From the {department} figures finance enters on each milestone, in rupees. Collected follows the period above; cost, receivables and margin cover all milestones.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <StatCard label="Active projects" value={<AnimatedNumber value={activeProjects.length} />} sub={`${projects.length} with ${department} jobs`} />
             <StatCard label="Open jobs" value={<AnimatedNumber value={open.length} />} sub={overdue.length ? `${overdue.length} overdue` : 'None overdue'} />
             <StatCard label="Jobs completed" value={<AnimatedNumber value={donePct} format={n => `${Math.round(n)}%`} />} sub={`${doneCount} of ${tasks.length}`} />
           </div>
-          <p className="-mt-3 text-xs text-surface-500">A payment counts toward a department in proportion to its jobs under that milestone (or in the project, if the milestone has none).</p>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-5 gap-6">
             <Section title="Job status" className="xl:col-span-2">

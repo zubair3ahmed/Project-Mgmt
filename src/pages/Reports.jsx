@@ -117,11 +117,11 @@ export default function Reports() {
     downloadCsv(filename, [
       { title: 'StructFlow report', rows: [['Project', projectName], ['Staff', staffName], ['Generated on', todayISO()]] },
       money
-        ? { title: 'Summary', head: [person ? 'Revenue share (INR)' : 'Revenue (INR)', 'Staff cost (INR)', 'Average margin %', 'Hours logged'], rows: [[Math.round(totalRevenue), Math.round(totalCost), Math.round(avgMargin), totalHours]] }
+        ? { title: 'Summary', head: [person ? 'Received share (INR)' : 'Received (INR)', 'Cost (INR)', 'Average margin %', 'Hours logged'], rows: [[Math.round(totalRevenue), Math.round(totalCost), Math.round(avgMargin), totalHours]] }
         : { title: 'Summary', head: ['Hours on jobs', 'Time on calls (minutes)', 'Jobs done', 'Jobs'], rows: [[totalHours, totalCalls, doneJobs, allJobs]] },
       !money
         ? { title: 'Projects', head: ['Project', 'Status', 'Hours', 'Jobs done', 'Jobs'], rows: projectAnalysis.map(p => [p.name, p.status, p.totalHours, p.completedTasks, p.taskCount]) }
-        : { title: 'Project cost analysis', head: ['Project', 'Status', 'Currency', 'Contract', 'Rate to INR', 'Contract (INR)', person ? 'Revenue share (INR)' : 'Revenue (INR)', 'Staff cost (INR)', 'Margin %', 'Hours', 'Jobs done', 'Jobs'], rows: projectAnalysis.map(p => [p.name, p.status, currencyOf(p), p.contractValue, rateOf(p), Math.round(toBase(p.contractValue, p)), Math.round(p.revenue), Math.round(p.teamCost), p.revenue > 0 ? Math.round(p.margin) : '', p.totalHours, p.completedTasks, p.taskCount]) },
+        : { title: 'Project cost analysis', head: ['Project', 'Status', 'Currency', 'Contract', 'Rate to INR', 'Contract (INR)', person ? 'Received share (INR)' : 'Received (INR)', 'Cost (INR)', 'Margin %', 'Hours', 'Jobs done', 'Jobs'], rows: projectAnalysis.map(p => [p.name, p.status, currencyOf(p), p.contractValue, rateOf(p), Math.round(toBase(p.contractValue, p)), Math.round(p.revenue), Math.round(p.teamCost), p.revenue > 0 ? Math.round(p.margin) : '', p.totalHours, p.completedTasks, p.taskCount]) },
       money
         ? { title: 'Staff performance', head: ['Staff', 'Role', 'Jobs', 'Completed', 'On-time %', 'Hours', 'Cost (INR)', 'Revenue (INR)', 'Profit (INR)', 'Score'], rows: staffPerformance.map(s => [s.name, s.role, s.tasks, s.completed, s.onTimeRate, s.hours, Math.round(s.cost), Math.round(s.revenue), Math.round(s.profit), s.score]) }
         : { title: 'Staff performance', head: ['Staff', 'Role', 'Department', 'Jobs', 'Completed', 'On-time %', 'Hours on jobs', 'Calls (minutes)', 'Score'], rows: staffPerformance.map(s => [s.name, s.role, s.department, s.tasks, s.completed, s.onTimeRate, s.hours, s.calls, s.score]) },
@@ -145,16 +145,16 @@ export default function Reports() {
             {staff.filter(s => s.department).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
           </Select>
           {filtering && <button type="button" onClick={() => { setWhich('all'); setWho('all') }} className="text-xs font-semibold text-brand-700 hover:underline">Clear filters</button>}
-          {person && <p className="text-xs text-surface-500" aria-live="polite">{money ? `Hours, cost, revenue and jobs are ${person.name}’s share. Contract is the full project value.` : `Hours and jobs are ${person.name}’s.`}</p>}
+          {person && <p className="text-xs text-surface-500" aria-live="polite">{money ? `Hours, cost, received and jobs are ${person.name}’s share. Contract is the full project value.` : `Hours and jobs are ${person.name}’s.`}</p>}
         </div>
-        {money && projectAnalysis.some(p => currencyOf(p) !== BASE) && <p className="text-xs text-surface-500">Revenue, cost and totals are in rupees. Other currencies are converted at the rate saved on each project.</p>}
+        {money && projectAnalysis.some(p => currencyOf(p) !== BASE) && <p className="text-xs text-surface-500">Received, cost and totals are in rupees. Other currencies are converted at the rate saved on each project.</p>}
         {empty ? (
           <EmptyState icon={BarChart3} title="Nothing matches these filters" description={`${person?.name || 'No one'} has no jobs or logged hours on ${picked?.name || 'any active or completed project'}.`} action={{ label: 'Clear filters', onClick: () => { setWhich('all'); setWho('all') } }} />
         ) : (<>
         <div className="grid grid-cols-4 gap-4">
           {money ? <>
-            <StatCard label={person ? 'Revenue share' : 'Total Revenue'} value={formatMoney(totalRevenue)} />
-            <StatCard label="Total Staff Cost" value={formatMoney(totalCost)} />
+            <StatCard label={person ? 'Received share' : 'Total Received'} value={formatMoney(totalRevenue)} />
+            <StatCard label="Total Cost" value={formatMoney(totalCost)} />
             <StatCard label="Avg Profit Margin" value={`${Math.round(avgMargin)}%`} />
           </> : <>
             <StatCard label="Jobs done" value={`${doneJobs} / ${allJobs}`} />
@@ -174,8 +174,8 @@ export default function Reports() {
                   <th className="text-left px-4 py-3">Status</th>
                   {money && <>
                     <th className="text-right px-4 py-3">Contract</th>
-                    <th className="text-right px-4 py-3">{person ? 'Revenue share' : 'Revenue'}</th>
-                    <th className="text-right px-4 py-3">Staff Cost</th>
+                    <th className="text-right px-4 py-3">{person ? 'Received share' : 'Received'}</th>
+                    <th className="text-right px-4 py-3">Cost</th>
                     <th className="text-right px-4 py-3">Margin</th>
                   </>}
                   <th className="text-right px-4 py-3">Hours</th>

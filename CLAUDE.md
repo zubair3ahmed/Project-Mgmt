@@ -27,6 +27,12 @@ npm run docs:backend # regenerate docs/openapi.yaml, schema.sql, BACKEND.md from
 - Three roles (client feedback 01/12/2026): **Admin**, **Finance** (new) and **Team member**. Only Finance sees or edits money:
   contract value, milestone amounts, invoices, payment status (always manual), job cost estimation. Admins and members never see
   amounts. Members never see pay rates. Finance signs in as the staff record whose role is `Finance & Accounts` (`lib/roles.js`).
+- **Department money** (02/12/2026): finance types each department's cost and revenue on every milestone (`milestone.split`,
+  Payments > Department cost & revenue; `lib/departmentMoney.js`). The admin dashboard shows each department's revenue collected,
+  cost, receivables (revenue on unpaid milestones) and margin from those figures only; the admin still sees no milestone amounts.
+  Finance reports say **Received** and **Cost** for projects.
+- **Access requests** (02/12/2026): a team member can ask to join a project (Projects > Request access); its manager (the owner)
+  accepts with a level or declines from the top bar (`ProjectRequests`).
 - **Departments** are RCC, Steel and Detailing (`lib/departments.js`). Every team member and every job has one; the admin dashboard has a
   tab per department, with no mixed view. A job needs sq.ft (RCC, Detailing) or tonnage (Steel).
 - **Money lives on milestones only, and belongs to finance.** A milestone's weightage % and amount are set by finance only (`BreakupModal`);

@@ -16,6 +16,12 @@ function changesFor(user, before, after) {
     const mine = p => p.managerId === user.staffId || (p.teamIds || []).includes(user.staffId)
     const had = new Set(before.projects.filter(mine).map(p => p.id))
     after.projects.filter(p => mine(p) && !had.has(p.id)).forEach(p => msgs.push({ title: 'You were added to a project', detail: p.name, to: '/projects' }))
+    const projectName = id => after.projects.find(p => p.id === id)?.name || ''
+    const was = Object.fromEntries((before.accessRequests || []).map(r => [r.id, r.status]))
+    ;(after.accessRequests || []).forEach(r => {
+      if (!was[r.id] && r.status === 'pending' && after.projects.find(p => p.id === r.projectId)?.managerId === user.staffId) msgs.push({ title: 'New project request', detail: `${name(r.staffId)} · ${projectName(r.projectId)} · answer it from the top bar`, to: '/projects' })
+      if (r.staffId === user.staffId && was[r.id] === 'pending' && r.status === 'declined') msgs.push({ title: 'Your project request was declined', detail: projectName(r.projectId), to: '/projects' })
+    })
   } else if (user.role === 'finance') {
     const asked = new Set(before.milestones.filter(m => m.paymentStatus === 'requested').map(m => m.id))
     after.milestones.filter(m => m.paymentStatus === 'requested' && !asked.has(m.id)).forEach(m => msgs.push({ title: 'New invoice request', detail: `${m.name} · ${after.projects.find(p => p.id === m.projectId)?.name || ''}`, to: '/' }))

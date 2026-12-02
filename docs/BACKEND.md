@@ -30,6 +30,8 @@ Generated from `src/design-system/backendSpec.js`. Regenerate with `npm run docs
 | Clients | Full access | No access. | Client name only, embedded in project responses. |
 | Milestones | Full access, no amounts | Read all. Change amounts. Generate invoices, record payments. | Create and edit in projects with write access; raise the invoice request. No amounts. |
 | Invoices and payments | No access (sees the stage only) | Full access. | Raise an invoice request on a completed milestone. |
+| Department cost and revenue | Department totals on the dashboard only | Add and view per milestone. | No access. |
+| Access requests | No part (manages access directly) | No access. | Ask to join a project. The project manager accepts or declines. |
 | Reports | Delivery, hours and calls. No money. | Full access, with job cost estimation. | No access. |
 | Users | Full access | No access. | No access. |
 
@@ -44,7 +46,9 @@ Generated from `src/design-system/backendSpec.js`. Regenerate with `npm run docs
 - When the last task linked to a milestone becomes done, set the milestone to completed and paymentStatus to ready. Nothing is invoiced automatically. Moving a task back out of done reopens the milestone unless it is already invoiced or paid.
 - Anyone with write access to the project (and admins) may create and edit its milestones, from the six-stage template or as custom ones. A milestone with an invoice request, invoice or payment cannot be edited or deleted.
 - Raising an invoice (ready to requested) is done by someone with write access to the project or an admin. Finance generates the invoice (requested to invoiced) and records the payment (invoiced to paid, with paidDate). Payment status is always changed by hand. StructFlow does not send email: finance sends the invoice from their own mail app.
-- Revenue collected for a period is the sum of paid milestones whose paidDate falls in it, converted to rupees with Project.fxRate. For a department, each payment is split by the departments of the jobs under its milestone (or the project, when the milestone has none).
+- Revenue collected for a period is the sum of paid milestones whose paidDate falls in it, converted to rupees with Project.fxRate.
+- Department figures come only from Milestone.split, typed by finance. Collected = split revenue of milestones paid in the period; receivables = split revenue of unpaid milestones; cost = all split cost; margin = (all split revenue - cost) / all split revenue.
+- A team member may have one pending access request per open project they are not on. Only that project's manager decides it. Accepting adds them to teamIds with write or read access.
 - Calls (TimeLog type=call) never conflict with job slots, but two calls of one person may not overlap. They do not count toward any project, task or cost.
 - Done jobs older than the configured number of days (default 14, or never) are hidden from boards for everyone. They are not deleted and still count toward milestones and reports.
 - A job needs a department. sqft is required for RCC and Detailing jobs; tonnage for Steel jobs. A new job needs a client chosen first, then one of that client's projects.
@@ -236,6 +240,20 @@ Project stage. weightage % of contractValue is the payment due when it is comple
 | requestedById | id -> Staff |  | Who raised the invoice request. |
 | invoice | string |  | JSON { number, date, dueDate, taxPercent, email, notes, sentAt }, set by finance when the invoice is marked sent. |
 | paidDate | date |  | Set by finance when the payment is recorded. Used for the revenue calendar filter. |
+| split | string |  | money. JSON { RCC: { cost, revenue }, Steel: {…}, Detailing: {…} } in the project currency, typed by finance. Admins only ever receive department totals. |
+
+### AccessRequest  `/access-requests`
+
+A team member asking to join a project. The project manager accepts or declines it.
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| id | id |  | read-only |
+| projectId | id -> Project | yes |  |
+| staffId | id -> Staff | yes | Who is asking. |
+| status | pending \| accepted \| declined | yes |  |
+| createdAt | datetime |  | read-only |
+| decidedAt | datetime |  | read-only |
 
 ### ProjectFile  `/files`
 
@@ -293,6 +311,9 @@ Login accounts. role decides what the UI and API expose. staffId links an accoun
 | GET | `/reports/staff` | admin, finance | On-time rate, hours, call time and performance score per person. Cost and revenue for finance only. |
 | PATCH | `/projects/{id}/commercials` | finance | Set currency, contractValue and fxRate. Re-prices milestones that are not invoiced yet. |
 | POST | `/milestones/{id}/invoice-request` | admin, member with write access | Raise the invoice request (ready to requested). No amount or share is needed or returned. |
+| PUT | `/milestones/{id}/split` | finance | Save cost and revenue for RCC, Steel and Detailing. |
+| GET | `/projects/requestable` | member | Open projects the caller is not on: name, client, city and owner only. |
+| POST | `/access-requests/{id}/decision` | project manager | Accept (with access level) or decline. |
 | PATCH | `/projects/{id}/breakup` | finance | Set weightage for each of the project's milestones (total at most 100). Re-prices milestones that are not invoiced yet. |
 | POST | `/milestones/{id}/invoice` | finance | Generate the invoice and mark it sent (requested to invoiced). Body: number, date, dueDate, taxPercent, email, notes. |
 | POST | `/milestones/{id}/payment` | finance | Record the payment (invoiced to paid) with its date. DELETE moves it back to invoiced. |

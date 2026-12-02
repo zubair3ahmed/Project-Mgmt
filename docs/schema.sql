@@ -160,10 +160,24 @@ create table milestones (
   requested_by_id text references staff(id) on delete set null,
   invoice text,
   paid_date date,
+  split text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (status in ('pending', 'in-progress', 'completed')),
   check (payment_status in ('pending', 'ready', 'requested', 'invoiced', 'paid'))
+);
+
+-- A team member asking to join a project. The project manager accepts or declines it.
+create table access_requests (
+  id text primary key,
+  project_id text not null references projects(id) on delete restrict,
+  staff_id text not null references staff(id) on delete restrict,
+  status text not null,
+  created_at timestamptz,
+  decided_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (status in ('pending', 'accepted', 'declined'))
 );
 
 -- Documents filed under a project (drawings, contracts, photos). Created on project creation and from the Files page.

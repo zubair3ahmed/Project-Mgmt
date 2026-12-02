@@ -109,7 +109,7 @@ export const TIME_LOGS = [
   { id: 'TL017', type: 'call', mode: 'desk', staffId: 'S007', date: '2026-11-25', start: '11:05', end: '11:47', hours: 0.7 },
 ]
 
-export const MILESTONES = [
+const MILESTONE_ROWS = [
   { id: 'M001', projectId: 'P001', name: 'Foundation Design Complete', weightage: 20, status: 'completed', dueDate: '2026-07-31', completedDate: '2026-07-28', paymentAmount: 500000, paymentStatus: 'paid', paidDate: '2026-08-18' },
   { id: 'M002', projectId: 'P001', name: 'Substructure Design Complete', weightage: 20, status: 'completed', dueDate: '2026-09-30', completedDate: '2026-09-25', paymentAmount: 500000, paymentStatus: 'paid', paidDate: '2026-10-12' },
   { id: 'M003', projectId: 'P001', name: 'Superstructure — Lower Floors', weightage: 25, status: 'in-progress', dueDate: '2026-12-31', paymentAmount: 625000, paymentStatus: 'pending' },
@@ -125,6 +125,17 @@ export const MILESTONES = [
   { id: 'M013', projectId: 'P004', name: 'Steel Frame & Floor Details', weightage: 30, status: 'completed', dueDate: '2026-06-30', completedDate: '2026-06-29', paymentAmount: 285000, paymentStatus: 'paid', paidDate: '2026-07-18' },
   { id: 'M014', projectId: 'P004', name: 'Roof Details & Handover', weightage: 20, status: 'completed', dueDate: '2026-08-30', completedDate: '2026-08-26', paymentAmount: 190000, paymentStatus: 'paid', paidDate: '2026-09-15' },
 ]
+
+// demo department figures, as finance would enter them: each project's departments, and what they cost
+const DEPARTMENT_MIX = { P001: { RCC: 0.75, Detailing: 0.25 }, P002: { Steel: 0.6, RCC: 0.2, Detailing: 0.2 }, P003: { RCC: 0.6, Detailing: 0.4 }, P004: { Steel: 0.8, Detailing: 0.2 } }
+const COST_RATIO = { RCC: 0.62, Steel: 0.68, Detailing: 0.55 }
+export const MILESTONES = MILESTONE_ROWS.map(m => ({
+  ...m,
+  split: Object.fromEntries(Object.entries(DEPARTMENT_MIX[m.projectId] || {}).map(([department, part]) => {
+    const revenue = Math.round(m.paymentAmount * part)
+    return [department, { revenue, cost: Math.round(revenue * COST_RATIO[department]) }]
+  })),
+}))
 
 export const FILES = [
   { id: 'F001', name: 'Foundation_Layout_BlockA_v3.dwg', projectId: 'P001', uploadedBy: 'S001', date: '2026-07-12', size: '4.2 MB', type: 'dwg', folder: 'Foundation' },
