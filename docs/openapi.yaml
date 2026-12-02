@@ -343,6 +343,58 @@ paths:
       responses:
         '204': { description: Deleted }
         '403': { description: Forbidden for this role }
+  /access-requests:
+    get:
+      summary: "List AccessRequest records (create, read, update, delete)"
+      tags: [AccessRequest]
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, default: 50 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AccessRequest' } }
+    post:
+      summary: "Create a AccessRequest"
+      tags: [AccessRequest]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AccessRequest' }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/AccessRequest' } } } }
+        '403': { description: Forbidden for this role }
+        '422': { description: Validation error }
+  /access-requests/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      summary: "Get one AccessRequest"
+      tags: [AccessRequest]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AccessRequest' } } } }
+        '404': { description: Not found or not visible to this role }
+    patch:
+      summary: "Update a AccessRequest (partial)"
+      tags: [AccessRequest]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AccessRequest' }
+      responses:
+        '200': { description: Updated }
+        '403': { description: Forbidden for this role }
+    delete:
+      summary: "Delete a AccessRequest"
+      tags: [AccessRequest]
+      responses:
+        '204': { description: Deleted }
+        '403': { description: Forbidden for this role }
   /files:
     get:
       summary: "List ProjectFile records (create, read, update, delete)"
@@ -560,6 +612,21 @@ paths:
   /milestones/{id}/invoice-request:
     post:
       summary: "Raise the invoice request (ready to requested). No amount or share is needed or returned."
+      tags: [Custom]
+      responses: { '200': { description: OK } }
+  /milestones/{id}/split:
+    put:
+      summary: "Save cost and revenue for RCC, Steel and Detailing."
+      tags: [Custom]
+      responses: { '200': { description: OK } }
+  /projects/requestable:
+    get:
+      summary: "Open projects the caller is not on: name, client, city and owner only."
+      tags: [Custom]
+      responses: { '200': { description: OK } }
+  /access-requests/{id}/decision:
+    post:
+      summary: "Accept (with access level) or decline."
       tags: [Custom]
       responses: { '200': { description: OK } }
   /projects/{id}/breakup:
@@ -909,6 +976,32 @@ components:
           type: string
           format: date
           description: "Set by finance when the payment is recorded. Used for the revenue calendar filter."
+        split:
+          type: string
+          description: "JSON { RCC: { cost, revenue }, Steel: {…}, Detailing: {…} } in the project currency, typed by finance. Admins only ever receive department totals."
+    AccessRequest:
+      type: object
+      required: [projectId, staffId, status]
+      properties:
+        id:
+          type: string
+          readOnly: true
+        projectId:
+          type: string
+        staffId:
+          type: string
+          description: "Who is asking."
+        status:
+          type: string
+          enum: [pending, accepted, declined]
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        decidedAt:
+          type: string
+          format: date-time
+          readOnly: true
     ProjectFile:
       type: object
       required: [projectId, name, folder]

@@ -5,6 +5,8 @@ import { Plus, ArrowUpRight, Search, X, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import Header from '../components/Header'
 import CommercialsModal from '../components/CommercialsModal'
+import RequestAccessModal from '../components/RequestAccessModal'
+import { UserPlus } from 'lucide-react'
 import { IndianRupee } from 'lucide-react'
 import { formatMoney, currencyOf, toBase } from '../lib/money'
 import Tabs from '../components/Tabs'
@@ -29,6 +31,7 @@ export default function Projects() {
   const jobs = useStore(s => s.tasks)
   const projects = isAdmin || isFinance ? allProjects : myProjects
   const [contract, setContract] = useState(null)
+  const [asking, setAsking] = useState(false)
   const staff = useStore(s => s.staff)
   const clients = useStore(s => s.clients)
 
@@ -72,7 +75,10 @@ export default function Projects() {
       <Header
         title="Projects"
         subtitle={`${projects.length} projects`}
-        actions={!isFinance && <Button variant={isAdmin ? 'secondary' : 'primary'} onClick={openAdd}><Plus size={14} /> New project</Button>}
+        actions={!isFinance && <>
+          {isMember && <Button variant="secondary" onClick={() => setAsking(true)}><UserPlus size={14} /> Request access</Button>}
+          <Button variant={isAdmin ? 'secondary' : 'primary'} onClick={openAdd}><Plus size={14} /> New project</Button>
+        </>}
       />
       <div className="px-6 pt-4">
         <Tabs tabs={tabs} active={activeTab} onChange={setActiveTab} />
@@ -175,6 +181,7 @@ export default function Projects() {
         </div>
       </div>
       <CommercialsModal project={contract} onClose={() => setContract(null)} />
+      <RequestAccessModal open={asking} onClose={() => setAsking(false)} />
     </div>
   )
 }

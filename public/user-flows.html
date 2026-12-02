@@ -69,7 +69,7 @@ th{background:#f2f4f7;font-size:12px;color:var(--ink2);border-top:0}
       <thead><tr><th>Area</th><th>Admin</th><th>Finance</th><th>Team member</th></tr></thead>
       <tbody>
         <tr><td>Completed project</td><td>Read-only. Can reopen it</td><td>Can still invoice and record payments</td><td>Read-only record: every milestone and job shown in full</td></tr>
-        <tr><td>Home</td><td>Dashboard in three tabs: RCC, Steel, Detailing</td><td>Overview: invoice requests, payments, revenue collected</td><td>My Work: open jobs, due this week, completed</td></tr>
+        <tr><td>Home</td><td>Dashboard in three tabs: RCC, Steel, Detailing, with money figures per department</td><td>Overview: invoice requests, payments, revenue collected</td><td>My Work: open jobs, due this week, completed</td></tr>
         <tr><td>Top bar</td><td>Add project</td><td>No create buttons</td><td>Add job, Start call. Hidden with no open project</td></tr>
         <tr><td>Projects</td><td>See all, create, edit, set access. No contract value</td><td>See all. Set currency, contract value and exchange rate</td><td>Create projects. Edit the ones they can edit. No contract value</td></tr>
         <tr><td>Project access: Can edit</td><td>Granted per person per project</td><td>Not used</td><td>Edit the project and milestones, add jobs, upload files</td></tr>
@@ -82,7 +82,9 @@ th{background:#f2f4f7;font-size:12px;color:var(--ink2);border-top:0}
         <tr><td>Staff</td><td>Add, edit, deactivate, activate, view profile. Department RCC, Steel or Detailing</td><td>No access</td><td>No page. Can open a short person card from an avatar</td></tr>
         <tr><td>Milestones</td><td>Create, edit, delete (name, project, due date). See the invoice stage. No shares or amounts</td><td>Payments page: set the breakup (the % of each milestone), change amounts</td><td>Create and edit where they can edit the project. Raise invoice. No shares or amounts</td></tr>
         <tr><td>Invoices and payments</td><td>No access</td><td>Generate and email invoices. Mark paid by hand (never automatic)</td><td>Raise an invoice request on a completed milestone</td></tr>
-        <tr><td>Reports</td><td>Delivery, hours and calls, filtered by project or person, with CSV. No money</td><td>Project cost, margin, staff cost, job cost estimation, with CSV</td><td>No access (redirects home)</td></tr>
+        <tr><td>Department figures</td><td>Dashboard: revenue collected, cost, receivables and margin per department</td><td>Add and view cost and revenue per milestone</td><td>No access</td></tr>
+        <tr><td>Access requests</td><td>Not involved</td><td>Not involved</td><td>Ask to join a project. A project's manager accepts or declines from the top bar</td></tr>
+        <tr><td>Reports</td><td>Delivery, hours and calls, filtered by project or person, with CSV. No money</td><td>Received, cost and margin per project, job cost estimation, with CSV</td><td>No access (redirects home)</td></tr>
         <tr><td>Settings</td><td>Organization, milestone template, job types, notifications</td><td>Notifications only</td><td>Notifications only</td></tr>
         <tr><td>Search (⌘K)</td><td>Projects, jobs, people, files</td><td>Projects</td><td>Their projects, those projects' jobs and files</td></tr>
       </tbody>
@@ -202,7 +204,7 @@ const FLOWS = [
   ['sl','a',0,3,'Needs attention: overdue and due soon'],['mg','a',1,3,'Revenue collected: filter by month, date range or year'],['pe','a',2,3,'Time Log and Reports: slots, hours and call time'],['pj','a',3,3,'Project board: milestones and their jobs'],
   ['ac1','e',0,4,'Reassign or reprioritise'],['ac2','e',1,4,'Ask finance about an invoice'],['ac3','e',2,4,'Inform bonus and salary review'],['ac4','e',3,4,'Unblock the milestone that is behind']],
  edges:[['s','k'],['k','q'],['q','sl','Slipping','hv'],['q','mg','Money'],['q','pe','People','hv'],['q','pj','A project','hv'],['sl','ac1'],['mg','ac2'],['pe','ac3'],['pj','ac4']],
- notes:['There is no mixed view: each department has its own tab.','A payment counts toward a department in proportion to the jobs it has under that milestone, or in the project when the milestone has none.','Project progress is the share of milestones achieved. Every milestone counts the same.']},
+ notes:['There is no mixed view: each department has its own tab.','Each tab shows revenue collected, cost, receivables and profit margin, from the figures finance types on each milestone. Collected follows the period; the other three cover all milestones.','Project progress is the share of milestones achieved. Every milestone counts the same.']},
 
 {group:'Admin', id:'a-time', role:'admin', title:'A9. Time, calls and report download', goal:'See which job holds each person\'s time and how long they spent on calls. View only.',
  nodes:[
@@ -268,6 +270,21 @@ const FLOWS = [
  edges:[['s','a1'],['a1','a2'],['a2','a3'],['a3','q'],['q','r','Yes'],['r','ri'],['ri','e']],
  notes:['A milestone stays editable until it has been raised. After that it is locked.','You raise the invoice without knowing what the milestone is worth: finance works out the amount.','Raising the invoice does not send anything to the client. Finance creates and sends it.']},
 
+{group:'Team member', id:'m-access', role:'member', title:'M7. Ask to join a project', goal:'Request access, and let the project owner accept or decline.',
+ nodes:[
+  ['s','s',1,0,'Projects: Request access'],['a','a',1,1,'Search the projects you are not on, press Request'],
+  ['y','y',1,2,'Waiting. The owner sees a count on the top bar'],['d','d',1,3,'Owner decides'],
+  ['ok','y',0,4,'Accepted: added with Can edit or View only'],['no','x',2,4,'Declined: you can ask again'],['e','e',1,5,'Status shown under Your requests']],
+ edges:[['s','a'],['a','y'],['y','d'],['d','ok','Accept','hv'],['d','no','Decline','hv'],['ok','e','','hv'],['no','e','','hv']],
+ notes:['The owner is the project manager, who is a team member.','Only the name, client, city and owner of other projects are shown before access is given.','A request can be cancelled while it is waiting.']},
+
+{group:'Finance', id:'f-dept', role:'finance', title:'F3. Department cost and revenue', goal:'Record what each department costs and earns on every milestone.',
+ nodes:[
+  ['s','s',1,0,'Payments: Department cost & revenue'],['a','a',1,1,'On a milestone, press Add'],['b','a',1,2,'Type RCC, Steel and Detailing cost and revenue'],
+  ['q','d',1,3,'Revenue matches the milestone amount?'],['w','y',2,3,'Warning shown. Can still save'],['y','y',1,4,'Table and totals update'],['e','e',1,5,'Admin dashboard shows each department']],
+ edges:[['s','a'],['a','b'],['b','q'],['q','w','No'],['q','y','Yes'],['w','y','','vh'],['y','e']],
+ notes:['Nothing is worked out from jobs or hours: finance types both cost and revenue.','A milestone\'s revenue is received once it is paid, and receivable until then.']},
+
 {group:'Finance', id:'f-price', role:'finance', title:'F1. Price a project and split it', goal:'Add the contract value, then decide what each milestone is worth. Only finance sees this.',
  nodes:[
   ['s','s',1,0,'Overview or Projects: a project without a contract value'],['a','a',1,1,'Add contract value: currency, amount, exchange rate'],
@@ -289,7 +306,7 @@ const FLOWS = [
 const GAPS = [
   ['Invoices are not emailed by StructFlow','Email client opens a draft in the finance person\'s own mail app. The invoice is a downloaded file, attached by hand.','Needs the backend: generate a PDF and send it from a company address, with delivery tracking.'],
   ['Exchange rates are typed by hand','Finance enters one rate per project. Nothing updates it, and there is no history of rates.','Decide the rule with finance: rate on the contract date, or on each payment date.'],
-  ['A department\'s revenue is an estimate','A payment is split by the jobs under its milestone, so a department with no jobs there gets none of it.','Agree the rule with the client (for example by hours or by an explicit split).'],
+  ['Department figures are typed by hand','Nothing checks them against hours, rates or the invoice, beyond a warning when revenue differs from the milestone amount.','Decide with finance whether the totals must match before saving.'],
   ['A project cannot be deleted','Projects can now be edited, but no screen deletes one.','Add delete for admins behind a double confirmation.'],
   ['Settings do not persist','Save Changes shows "Saved", but organization and notification choices are not stored.','Store them, or mark the page as not yet connected.'],
   ['No password change or reset','"Forgot password" says to ask the admin, but the admin has no reset action. New members share one default password.','Needs the backend: invite link, first-login password change and admin reset.'],

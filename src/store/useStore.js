@@ -67,20 +67,23 @@ let _counter = 100
 // Ids carry a time stamp so two tabs creating records at once can never produce the same id.
 let nextId = (prefix) => `${prefix}${Date.now().toString(36).slice(-4)}${String(++_counter).padStart(2, '0')}`
 
+// one request waiting, so a project owner has something to answer in the demo
+const SEED_REQUESTS = [{ id: 'AR001', projectId: 'P002', staffId: 'S004', status: 'pending', createdAt: ago(5) }]
+
 // Workspace can start empty so every first-run screen can be seen. The choice survives a reload.
 const MODE_KEY = 'structflow-workspace'
 const readMode = () => { try { return localStorage.getItem(MODE_KEY) === 'empty' ? 'empty' : 'demo' } catch { return 'demo' } }
 const ADMIN_STAFF = STAFF.filter(m => m.id === 'S009')
 const dataFor = mode => mode === 'empty'
-  ? { tasks: [], projects: [], staff: [...ADMIN_STAFF], clients: [], timeLogs: [], milestones: [], files: [], activities: [], comments: [] }
-  : { tasks: [...TASKS], projects: [...PROJECTS], staff: [...STAFF], clients: [...CLIENTS], timeLogs: [...TIME_LOGS], milestones: [...MILESTONES], files: [...FILES], activities: [...ACTIVITIES], comments: [...SEED_COMMENTS] }
+  ? { tasks: [], projects: [], staff: [...ADMIN_STAFF], clients: [], timeLogs: [], milestones: [], files: [], activities: [], comments: [], accessRequests: [] }
+  : { tasks: [...TASKS], projects: [...PROJECTS], staff: [...STAFF], clients: [...CLIENTS], timeLogs: [...TIME_LOGS], milestones: [...MILESTONES], files: [...FILES], activities: [...ACTIVITIES], comments: [...SEED_COMMENTS], accessRequests: [...SEED_REQUESTS] }
 
 // Workspace data is saved to localStorage and other open tabs are told when it changes (see LiveSync).
-const DATA_KEYS = ['activeCalls', 'hideDoneDays', 'tasks', 'projects', 'staff', 'clients', 'timeLogs', 'milestones', 'files', 'activities', 'comments', 'projectStages', 'workspaceMode']
+const DATA_KEYS = ['accessRequests', 'activeCalls', 'hideDoneDays', 'tasks', 'projects', 'staff', 'clients', 'timeLogs', 'milestones', 'files', 'activities', 'comments', 'projectStages', 'workspaceMode']
 const persistOptions = {
   name: 'structflow-data',
   // v2 adds per-person project access; older saved demo data is replaced by the new sample data.
-  version: 7,
+  version: 8,
   migrate: () => undefined,
   // Blob URLs only exist in the tab that made them, so attachment links are not saved.
   partialize: s => {
@@ -104,6 +107,33 @@ const useStore = create(persist((set, get) => ({
   activeCalls: {},       // staffId -> when their running call started
   hideDoneDays: 14,      // done jobs leave the boards after this many days; 0 keeps them
   setHideDoneDays: hideDoneDays => set({ hideDoneDays }),
+
+  // --- Project access requests ---
+  requestAccess: (projectId, staffId) => {
+    const existing = get().accessRequests.find(r => r.projectId === projectId && r.staffId === staffId && r.status === 'pending')
+    if (existing) return existing.id
+    const id = nextId('AR')
+    set(s => ({ accessRequests: [...s.accessRequests, { id, projectId, staffId, status: 'pending', createdAt: new Date().toISOString() }] }))
+    return id
+  },
+  cancelRequest: id => set(s => ({ accessRequests: s.accessRequests.filter(r => r.id !== id || r.status !== 'pending') })),
+  // accepting puts the person on the project with the chosen access; returns a function that undoes it
+  decideRequest: (id, status, level = 'write') => {
+    const request = get().accessRequests.find(r => r.id === id)
+    const project = get().projects.find(p => p.id === request?.projectId)
+    if (!request || !project) return () => {}
+    const before = { teamIds: project.teamIds, access: project.access }
+    set(s => ({
+      accessRequests: s.accessRequests.map(r => (r.id === id ? { ...r, status, decidedAt: new Date().toISOString() } : r)),
+      projects: status !== 'accepted' ? s.projects : s.projects.map(p => (p.id === project.id
+        ? { ...p, teamIds: [...new Set([...(p.teamIds || []), request.staffId])], access: { ...(p.access || {}), [request.staffId]: level } }
+        : p)),
+    }))
+    return () => set(s => ({
+      accessRequests: s.accessRequests.map(r => (r.id === id ? { ...r, status: 'pending', decidedAt: undefined } : r)),
+      projects: s.projects.map(p => (p.id === project.id ? { ...p, ...before } : p)),
+    }))
+  },
 
   // --- Calls ---
   startCall: staffId => set(s => ({ activeCalls: { ...s.activeCalls, [staffId]: Date.now() } })),

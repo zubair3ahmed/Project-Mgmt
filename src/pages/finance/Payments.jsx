@@ -8,6 +8,9 @@ import PaymentBadge from '../../components/PaymentBadge'
 import InvoiceModal from '../../components/InvoiceModal'
 import CommercialsModal from '../../components/CommercialsModal'
 import BreakupModal from '../../components/BreakupModal'
+import DepartmentFiguresTable from '../../components/DepartmentFiguresTable'
+import DepartmentFiguresModal from '../../components/DepartmentFiguresModal'
+import clsx from 'clsx'
 import { FormField, Input, Select, Button } from '../../components/FormField'
 import useStore from '../../store/useStore'
 import useToast from '../../store/useToast'
@@ -24,6 +27,8 @@ export default function Payments({ projectId }) {
   const [invoiceId, setInvoiceId] = useState(null)
   const [contract, setContract] = useState(null)
   const [breakup, setBreakup] = useState(null)
+  const [view, setView] = useState('payments') // 'payments' | 'departments'
+  const [figuresId, setFiguresId] = useState(null)
   const [pricing, setPricing] = useState(null)
   const [amount, setAmount] = useState('')
 
@@ -39,6 +44,14 @@ export default function Payments({ projectId }) {
     useToast.getState().show({ title: 'Milestone amount saved', detail: pricing.name, actions: [{ label: 'Undo', onClick: () => useStore.getState().updateMilestone(pricing.id, { paymentAmount: before }) }] })
     setPricing(null)
   }
+
+  const switcher = (
+    <div className="inline-flex items-center border border-surface-300 rounded-md overflow-hidden bg-surface-0" role="group" aria-label="Show">
+      {[['payments', 'Payments'], ['departments', 'Department cost & revenue']].map(([id, label]) => (
+        <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)} className={clsx('h-8 px-3 text-xs font-semibold whitespace-nowrap', view === id ? 'bg-surface-200 text-surface-900' : 'text-surface-500 hover:text-surface-800')}>{label}</button>
+      ))}
+    </div>
+  )
 
   const body = (
     <>
@@ -62,6 +75,7 @@ export default function Payments({ projectId }) {
                 <Button size="sm" variant="secondary" onClick={() => setContract(p)}>{p.contractValue ? 'Edit contract value' : 'Add contract value'}</Button>
               </div>
             </div>
+            {view === 'departments' ? <DepartmentFiguresTable milestones={list} code={code} onEdit={setFiguresId} /> : (
             <div className="bg-surface-0 border border-surface-300 rounded-lg shadow-sm overflow-x-auto">
               <table data-m-hide="2" className="data-table w-full text-sm">
                 <thead><tr><th className="text-left px-4 py-3">Milestone</th><th className="text-left px-4 py-3">Weightage</th><th className="text-right px-4 py-3">Amount</th><th className="text-left px-4 py-3">Payment</th><th className="text-right px-4 py-3">Action</th></tr></thead>
@@ -90,12 +104,14 @@ export default function Payments({ projectId }) {
                 </tbody>
               </table>
             </div>
+            )}
           </section>
         )
       })}
       <InvoiceModal milestoneId={invoiceId} onClose={() => setInvoiceId(null)} />
       <CommercialsModal project={contract} onClose={() => setContract(null)} />
       <BreakupModal project={breakup} onClose={() => setBreakup(null)} />
+      <DepartmentFiguresModal milestoneId={figuresId} onClose={() => setFiguresId(null)} />
       <Modal open={!!pricing} onClose={() => setPricing(null)} title="Milestone amount">
         {pricing && (
           <form onSubmit={saveAmount} className="space-y-4">
@@ -109,13 +125,14 @@ export default function Payments({ projectId }) {
     </>
   )
 
-  if (projectId) return <div className="space-y-6">{body}</div>
+  if (projectId) return <div className="space-y-6">{switcher}{body}</div>
 
   const inBase = list => list.reduce((n, m) => n + toBase(m.paymentAmount, projects.find(p => p.id === m.projectId)), 0)
   return (
     <div className="flex flex-col h-full">
       <Header title="Payments" subtitle={`Billed ${formatMoney(inBase(allMilestones.filter(isBilled)))} · collected ${formatMoney(inBase(allMilestones.filter(m => m.paymentStatus === 'paid')))}`} />
       <div className="px-4 md:px-6 py-3 border-b border-surface-100 bg-surface-0 flex flex-wrap items-center gap-3">
+        {switcher}
         <Select size="sm" aria-label="Project filter" className="w-auto min-w-44" value={which} onChange={e => setWhich(e.target.value)}>
           <option value="all">All Projects</option>
           {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}

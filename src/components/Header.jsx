@@ -12,6 +12,7 @@ import useStore from '../store/useStore'
 import useTour from '../store/useTour'
 import Avatar from './Avatar'
 import CallButton from './CallButton'
+import ProjectRequests from './ProjectRequests'
 import { ROLE_LABEL } from '../lib/access'
 
 const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform)
@@ -93,10 +94,13 @@ export default function Header({ title, subtitle, actions, compact: asked }) {
       </div>
 
       <div className="flex items-center justify-end gap-2 shrink-0">
-        <button className="max-sm:hidden h-8 w-8 flex items-center justify-center rounded-md text-surface-400 hover:text-surface-600 hover:bg-surface-50 transition-colors relative" aria-label="Notifications">
-          <Bell size={16} />
-          <span className="absolute top-1 right-1 w-2 h-2 bg-danger rounded-full" />
-        </button>
+        {/* team members answer and follow project requests here; the bell is a placeholder for the others */}
+        {user?.role === 'member' ? <ProjectRequests /> : (
+          <button className="max-sm:hidden h-8 w-8 flex items-center justify-center rounded-md text-surface-400 hover:text-surface-600 hover:bg-surface-50 transition-colors relative" aria-label="Notifications">
+            <Bell size={16} />
+            <span className="absolute top-1 right-1 w-2 h-2 bg-danger rounded-full" />
+          </button>
+        )}
         <div className="relative md:ml-2" ref={menuRef}>
           <button onClick={() => setMenu(m => !m)} className="rounded-full hover:ring-2 hover:ring-brand-200 transition-shadow" data-tour="account" aria-label="Account menu">
             <Avatar name={user?.name} initials={user?.avatar} size="md" interactive={false} />
