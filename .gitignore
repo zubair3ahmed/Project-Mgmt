@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# portfolio material, kept off git
+case-study/
+case-study.zip
