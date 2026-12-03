@@ -71,7 +71,7 @@ npm run docs:backend # regenerate docs/openapi.yaml, schema.sql, BACKEND.md from
 - `src/store/useStore.js` workspace data, saved to localStorage and synced between tabs (`components/LiveSync.jsx`).
   `useAuth` keeps one session per tab (sessionStorage).
 - `src/design-system/` component library page and the backend spec that generates `docs/`.
-- `case-study/` the portfolio case study, prototype copy and LinkedIn video.
+- `case-study/` the portfolio case study, prototype copy and LinkedIn video. Kept on this computer only, not in git.
 - Demo logins: admin `admin@structflow.com` / `admin123`; team members use `team123`
   (for example `sneha.k@structflow.com`); finance `finance@structflow.com` / `finance123`. The account menu can start an empty workspace or reload demo data.
 
