@@ -1,16 +1,71 @@
-# React + Vite
+# StructFlow
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Staff, project, job, time and payment management for a structural design consulting firm.
 
-Currently, two official plugins are available:
+**What this repository is:** a finished front-end prototype. There is **no backend yet**. All data is demo data
+held in the browser (`localStorage`), and sign-in is checked in the browser. The API contract and database
+schema for the backend are in [`docs/`](docs/).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Run it
 
-## React Compiler
+Needs Node 20.19+ or 22.12+ (`.nvmrc` says 22).
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+git clone git@github.com:zubair3ahmed/Project-Mgmt.git
+cd Project-Mgmt
+git checkout develop
+npm ci
+npm run dev
+```
 
-## Expanding the Oxlint configuration
+| Command | What it does |
+|---|---|
+| `npm run dev` | Local dev server |
+| `npm run build` | App and design system page into `dist/` (single HTML files) |
+| `npm run lint` | Lint |
+| `npm run docs:backend` | Regenerate `docs/openapi.yaml`, `schema.sql`, `BACKEND.md` |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+### Demo accounts (demo data only)
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@structflow.com | admin123 |
+| Finance | finance@structflow.com | finance123 |
+| Project manager (a team member who owns projects) | priya.p@structflow.com | team123 |
+| Team member | sneha.k@structflow.com | team123 |
+
+To start over, use **Reload demo data** in the account menu.
+
+## For backend and integration developers
+
+Start with [docs/HANDOVER.md](docs/HANDOVER.md).
+
+| File | Contents |
+|---|---|
+| [docs/HANDOVER.md](docs/HANDOVER.md) | Where to start, what is mocked, known gaps |
+| [docs/BACKEND.md](docs/BACKEND.md) | Roles, permissions, business rules, data model |
+| [docs/openapi.yaml](docs/openapi.yaml) | REST API contract |
+| [docs/schema.sql](docs/schema.sql) | PostgreSQL schema |
+
+The three generated files come from `src/design-system/backendSpec.js`. Edit that, not the output.
+
+## Where things are
+
+```
+src/pages/          screens (finance/ for the finance role)
+src/components/     shared UI
+src/store/          Zustand stores; useStore.js holds all workspace data
+src/lib/            business rules (access, payments, time slots, money)
+src/data/           demo data
+src/api/            fetch client for the future backend (not called by the screens yet)
+src/design-system/  component library page and the backend spec
+public/             static files
+dist/               committed build, opens by double-click
+```
+
+## Branches
+
+Work on `develop` (or a branch from it) and open a pull request. `main` deploys to production on Vercel.
+Never commit `.env` files or keys.
+
+[CLAUDE.md](CLAUDE.md) records the product rules agreed with the client; it is worth reading even if you do not use Claude.

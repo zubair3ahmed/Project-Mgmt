@@ -11,7 +11,7 @@ const resource = path => ({
 
 export const api = {
   auth: {
-    // as: 'admin' | 'member' (the tab used on the sign-in page)
+    // as is optional ('admin' | 'finance' | 'member'): the account decides the role
     login: async ({ email, password, as }) => {
       const res = await request('POST', '/auth/login', { body: { email, password, as } })
       tokenStore.set(res.token)
@@ -28,6 +28,10 @@ export const api = {
   projects: {
     ...resource('projects'),
     setStage: (id, stageId) => request('PATCH', `/projects/${id}/stage`, { body: { currentStage: stageId } }),
+    requestable: () => request('GET', '/projects/requestable'),
+    // finance only
+    setCommercials: (id, body) => request('PATCH', `/projects/${id}/commercials`, { body }),
+    setBreakup: (id, body) => request('PATCH', `/projects/${id}/breakup`, { body }),
   },
   projectStages: { list: () => request('GET', '/project-stages') },
   tasks: {
@@ -51,7 +55,24 @@ export const api = {
   },
   attachments: { remove: id => request('DELETE', `/attachments/${id}`) },
   timeLogs: resource('time-logs'),
-  milestones: resource('milestones'),
+  milestones: {
+    ...resource('milestones'),
+    requestInvoice: id => request('POST', `/milestones/${id}/invoice-request`),
+    // finance only
+    setSplit: (id, split) => request('PUT', `/milestones/${id}/split`, { body: split }),
+    sendInvoice: (id, body) => request('POST', `/milestones/${id}/invoice`, { body }),
+    recordPayment: (id, paidDate) => request('POST', `/milestones/${id}/payment`, { body: { paidDate } }),
+    undoPayment: id => request('DELETE', `/milestones/${id}/payment`),
+  },
+  accessRequests: {
+    ...resource('access-requests'),
+    decide: (id, status, level) => request('POST', `/access-requests/${id}/decision`, { body: { status, level } }),
+  },
+  calls: {
+    start: () => request('POST', '/calls/start'),
+    end: () => request('POST', '/calls/end'),
+  },
+  dashboard: query => request('GET', '/dashboard', { query }),
   files: resource('files'),
   activities: { list: query => request('GET', '/activities', { query }) },
   users: resource('users'),
