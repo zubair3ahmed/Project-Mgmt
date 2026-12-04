@@ -187,7 +187,7 @@ export default function Reports() {
                   <tr key={p.id} className="">
                     <td className="px-4 py-3">
                       <p className="text-sm font-medium text-surface-800">{p.name}</p>
-                      <p className="text-2xs text-surface-400">{p.type} · {p.location}</p>
+                      <p className="text-xs text-surface-500">{p.type} · {p.location}</p>
                     </td>
                     <td className="px-4 py-3 text-xs">
                       <StatusBadge status={p.status} />
@@ -197,7 +197,7 @@ export default function Reports() {
                     <td className="px-4 py-3 text-sm font-mono text-success text-right">{formatMoney(p.revenue)}</td>
                     <td className="px-4 py-3 text-sm font-mono text-surface-600 text-right">{formatMoney(p.teamCost)}</td>
                     <td className="px-4 py-3 text-right">
-                      <span className={`text-sm font-mono font-semibold ${p.revenue <= 0 ? 'text-surface-400' : p.margin > 50 ? 'text-success' : p.margin > 20 ? 'text-warning' : 'text-danger'}`}>
+                      <span className={`text-sm font-mono font-semibold ${p.revenue <= 0 ? 'text-surface-500' : p.margin > 50 ? 'text-success' : p.margin > 20 ? 'text-warning' : 'text-danger'}`}>
                         {p.revenue > 0 ? `${Math.round(p.margin)}%` : '—'}
                       </span>
                     </td>
@@ -217,7 +217,7 @@ export default function Reports() {
         </div>
 
         <div>
-          <div className="flex items-baseline justify-between mb-3"><h2 className="text-base font-semibold text-surface-900">Staff Performance</h2><span className="text-xs text-surface-400">{money ? 'Revenue split by share of hours on paid milestones.' : 'Score reflects jobs completed, timeliness and estimate accuracy.'}</span></div>
+          <div className="flex items-baseline justify-between mb-3"><h2 className="text-base font-semibold text-surface-900">Staff Performance</h2><span className="text-xs text-surface-500">{money ? 'Revenue split by share of hours on paid milestones.' : 'Score reflects jobs completed, timeliness and estimate accuracy.'}</span></div>
           <div className="bg-surface-0 border border-surface-300 rounded-lg shadow-sm overflow-hidden">
             <table data-m-hide={money ? '2 3 4 6 7 8' : '2 3 5'} className="data-table w-full text-sm">
               <thead>
@@ -269,14 +269,14 @@ export default function Reports() {
         </div>
         {money && (
           <section aria-label="Job cost estimation">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3"><h2 className="text-base font-semibold text-surface-900">Job cost estimation</h2><span className="text-xs text-surface-400">Hours × the assignee’s hourly rate: estimated against logged so far.</span></div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3"><h2 className="text-base font-semibold text-surface-900">Job cost estimation</h2><span className="text-xs text-surface-500">Hours × the assignee’s hourly rate: estimated against logged so far.</span></div>
             <div className="bg-surface-0 border border-surface-300 rounded-lg shadow-sm overflow-x-auto">
               <table data-m-hide="2 3" className="data-table w-full text-sm">
                 <thead><tr><th className="text-left px-4 py-3">Job</th><th className="text-left px-4 py-3">Assignee</th><th className="text-right px-4 py-3">Estimate</th><th className="text-right px-4 py-3">Estimated cost</th><th className="text-right px-4 py-3">Cost so far</th></tr></thead>
                 <tbody>
                   {jobCosts.map(j => (
                     <tr key={j.id}>
-                      <td className="px-4 py-2.5"><p className="text-surface-800 font-medium">{j.title}</p><p className="text-2xs text-surface-400">{j.project}</p></td>
+                      <td className="px-4 py-2.5"><p className="text-surface-800 font-medium">{j.title}</p><p className="text-xs text-surface-500">{j.project}</p></td>
                       <td className="px-4 py-2.5 text-xs text-surface-500">{j.assignee}</td>
                       <td className="px-4 py-2.5 text-right font-mono text-surface-600">{j.estimate}h</td>
                       <td className="px-4 py-2.5 text-right font-mono text-surface-700">{formatMoney(j.estimatedCost)}</td>

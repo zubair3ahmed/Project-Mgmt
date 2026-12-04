@@ -126,7 +126,7 @@ export default function CommandPalette() {
       <div className="absolute inset-0 bg-surface-900/40" onClick={() => setOpen(false)} />
       <div role="dialog" aria-label="Search" className="relative w-[640px] max-w-[calc(100%-2rem)] bg-surface-0 border border-surface-200 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[70vh]">
         <div className="flex items-center gap-3 px-4 h-14 border-b border-surface-200 shrink-0">
-          <Search size={20} className="text-surface-400 shrink-0" />
+          <Search size={20} className="text-surface-500 shrink-0" />
           <input
             ref={inputRef}
             value={q}
@@ -164,7 +164,7 @@ export default function CommandPalette() {
                     <span className="block text-xs text-surface-500 truncate">{it.sub}</span>
                   </span>
                   {it.status && <StatusBadge status={it.status} />}
-                  {i === idx && <CornerDownLeft size={14} className="text-surface-400 shrink-0" />}
+                  {i === idx && <CornerDownLeft size={14} className="text-surface-500 shrink-0" />}
                 </button>
               ))}
             </div>

@@ -75,7 +75,7 @@ export default function ProjectDetail() {
   const facts = [
     ['Status', <StatusBadge status={project.status} />],
     ['Priority', <PriorityBadge priority={project.priority} />],
-    ['Client', client ? <span className="font-medium">{client.name}</span> : <span className="text-surface-400">Not added</span>],
+    ['Client', client ? <span className="font-medium">{client.name}</span> : <span className="text-surface-500">Not added</span>],
     ['Manager', manager && <span className="flex items-center gap-2"><Avatar name={manager.name} size="sm" />{manager.name}</span>],
     ['Timeline', `${project.startDate} → ${project.endDate}`],
   ].filter(Boolean)
@@ -96,7 +96,7 @@ export default function ProjectDetail() {
           <Link to="/projects" className="text-xs text-surface-500 hover:text-surface-800 flex items-center gap-1 w-fit"><ArrowLeft size={12} /> All projects</Link>
           <dl className="flex flex-wrap gap-x-10 gap-y-3">
             {facts.map(([label, value]) => (
-              <div key={label}><dt className="text-xs text-surface-400 mb-1">{label}</dt><dd className="text-sm text-surface-700">{value}</dd></div>
+              <div key={label}><dt className="text-xs text-surface-500 mb-1">{label}</dt><dd className="text-sm text-surface-700">{value}</dd></div>
             ))}
           </dl>
           <MilestoneProgress project={project} />
@@ -243,7 +243,7 @@ function Board({ project, milestones, jobs, write, isAdmin, canRaise, closed, on
               <header className="p-3 flex flex-col gap-2 border-b border-surface-200">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    {focusMode && <p className="text-2xs font-semibold uppercase tracking-wide text-brand-700 mb-0.5">{key === activeId ? 'Active milestone' : 'Viewing'}</p>}
+                    {focusMode && <p className="text-xs font-semibold uppercase tracking-wide text-brand-700 mb-0.5">{key === activeId ? 'Active milestone' : 'Viewing'}</p>}
                     <h3 className="text-sm font-semibold text-surface-900 leading-snug">{m?.name || 'No milestone'}</h3>
                   </div>
                   <CountBadge count={list.length} />
@@ -274,7 +274,7 @@ function Board({ project, milestones, jobs, write, isAdmin, canRaise, closed, on
                     </li>
                   )
                 })}
-                {!list.length && <li className="py-3 text-center text-xs text-surface-400">No jobs yet</li>}
+                {!list.length && <li className="py-3 text-center text-xs text-surface-500">No jobs yet</li>}
                 {old.length > 0 && (
                   <li><button type="button" onClick={() => setShowOld(s => { const n = new Set(s); n.has(key) ? n.delete(key) : n.add(key); return n })} className="w-full py-1.5 text-xs font-semibold text-surface-500 hover:text-surface-800">{showOld.has(key) ? 'Hide older done jobs' : `Show ${old.length} older done job${old.length > 1 ? 's' : ''}`}</button></li>
                 )}
@@ -301,13 +301,13 @@ function OutlineColumn({ milestone: m, jobs, mine, progress, onFocus, onDrop }) 
   return (
     <section aria-label={name} data-focused="false" className="flex-1 min-w-32 max-sm:flex-none max-sm:w-36 flex" onDragOver={e => e.preventDefault()} onDrop={onDrop}>
       <button type="button" onClick={onFocus} aria-label={`${name}, ${state}, ${count}. Show its jobs`} className="group w-full flex flex-col gap-2 text-left rounded-lg border border-dashed border-surface-300 bg-surface-25 p-3 hover:border-surface-400 hover:bg-surface-0 transition-colors">
-        <span className={clsx('flex items-center gap-1 text-2xs font-semibold uppercase tracking-wide', m?.status === 'completed' ? 'text-success-dark' : 'text-surface-500')}>
+        <span className={clsx('flex items-center gap-1 text-xs font-semibold uppercase tracking-wide', m?.status === 'completed' ? 'text-success-dark' : 'text-surface-500')}>
           {m?.status === 'completed' && <Check size={12} />}{state}
         </span>
         <span className="text-xs font-semibold text-surface-600 leading-snug line-clamp-3 group-hover:text-surface-900">{name}</span>
-        {m && <span className="text-2xs text-surface-500">Due {m.dueDate}</span>}
-        <span className="text-2xs text-surface-500">{count}</span>
-        {mine > 0 && <span className="w-fit rounded-full bg-brand-50 border border-brand-200 px-2 py-0.5 text-2xs font-semibold text-brand-700">{mine} yours</span>}
+        {m && <span className="text-xs text-surface-500">Due {m.dueDate}</span>}
+        <span className="text-xs text-surface-500">{count}</span>
+        {mine > 0 && <span className="w-fit rounded-full bg-brand-50 border border-brand-200 px-2 py-0.5 text-xs font-semibold text-brand-700">{mine} yours</span>}
         <span data-skeleton aria-hidden="true" className="flex flex-col gap-2 mt-1">
           {Array.from({ length: Math.min(3, Math.max(2, jobs.length)) }, (_, i) => (
             <span key={i} className={clsx('flex flex-col gap-1.5 rounded-md border border-surface-200 bg-surface-0 p-2', !jobs.length && 'opacity-50')}>
@@ -316,7 +316,7 @@ function OutlineColumn({ milestone: m, jobs, mine, progress, onFocus, onDrop }) 
             </span>
           ))}
         </span>
-        <span className="mt-auto pt-1 text-2xs font-semibold text-brand-700 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 max-md:opacity-100">Show jobs</span>
+        <span className="mt-auto pt-1 text-xs font-semibold text-brand-700 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 max-md:opacity-100">Show jobs</span>
       </button>
     </section>
   )
@@ -334,14 +334,14 @@ function FilesTab({ files, staff }) {
         <tbody>
           {files.map(f => (
             <tr key={f.id}>
-              <td className="px-4 py-3"><p className="text-sm text-surface-800 font-medium">{f.name}</p><p className="text-2xs text-surface-400 uppercase">{f.type}</p></td>
+              <td className="px-4 py-3"><p className="text-sm text-surface-800 font-medium">{f.name}</p><p className="text-xs text-surface-500 uppercase">{f.type}</p></td>
               <td className="px-4 py-3 text-xs text-surface-500">{f.folder}</td>
               <td className="px-4 py-3 text-xs text-surface-500">{staff.find(s => s.id === f.uploadedBy)?.name}</td>
               <td className="px-4 py-3 text-xs text-surface-500">{f.date}</td>
               <td className="px-4 py-3 text-xs font-mono text-surface-500">{f.size}</td>
             </tr>
           ))}
-          {!files.length && <tr><td colSpan={5} className="px-4 py-8 text-center text-sm text-surface-400">No files uploaded</td></tr>}
+          {!files.length && <tr><td colSpan={5} className="px-4 py-8 text-center text-sm text-surface-500">No files uploaded</td></tr>}
         </tbody>
       </table>
     </div>

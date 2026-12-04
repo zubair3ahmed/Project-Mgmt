@@ -1,17 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { ArrowBigUp, Eye, EyeOff, Info, Loader2, Lock, Mail, ShieldCheck, Users, WifiOff, Wallet } from 'lucide-react'
+import { ArrowBigUp, Eye, EyeOff, Info, Loader2, Lock, Mail, WifiOff } from 'lucide-react'
 import clsx from 'clsx'
 import { FormField, Input, Button, Alert } from '../components/FormField'
-import useAuth, { ADMIN_ACCOUNT, MEMBER_PASSWORD, FINANCE_PASSWORD } from '../store/useAuth'
+import useAuth from '../store/useAuth'
 import useStore from '../store/useStore'
 import LoginIllustration from '../components/LoginIllustration'
-
-const ROLES = {
-  member: { label: 'Team member', icon: Users, demo: { email: 'sneha.k@structflow.com', password: MEMBER_PASSWORD } },
-  finance: { label: 'Finance', icon: Wallet, demo: { email: 'finance@structflow.com', password: FINANCE_PASSWORD } },
-  admin: { label: 'Admin', icon: ShieldCheck, demo: { email: ADMIN_ACCOUNT.email, password: ADMIN_ACCOUNT.password } },
-}
 
 const MAX_ATTEMPTS = 5
 const LOCK_SECONDS = 30
@@ -76,12 +70,6 @@ export default function Login() {
   }, [submitting])
 
   const clearFeedback = () => { setErrors({}); setNotice(null) }
-
-  function fillDemo(key) {
-    setEmail(ROLES[key].demo.email)
-    setPassword(ROLES[key].demo.password)
-    clearFeedback()
-  }
 
   function validate() {
     const errs = {}
@@ -174,7 +162,7 @@ export default function Login() {
         </div>
 
         <div className="flex-1 flex items-center justify-center">
-          <div className="w-full max-w-[400px] flex flex-col gap-8 py-10">
+          <div className="w-full max-w-[400px] flex flex-col gap-6 py-6">
             <div className="flex flex-col gap-2">
               <h1 className="text-3xl font-bold text-surface-900 tracking-tight">Welcome back</h1>
               <p className="text-surface-500">Sign in with your work email. What you see depends on your account.</p>
@@ -213,7 +201,7 @@ export default function Login() {
 
                 <FormField label="Work email">
                   <div className="relative">
-                    <Mail size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400" />
+                    <Mail size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-500" />
                     <Input
                       ref={emailRef}
                       type="email"
@@ -232,7 +220,7 @@ export default function Login() {
 
                 <FormField label="Password">
                   <div className="relative">
-                    <Lock size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400" />
+                    <Lock size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-500" />
                     <Input
                       ref={passwordRef}
                       type={show ? 'text' : 'password'}
@@ -248,7 +236,7 @@ export default function Login() {
                       placeholder="Enter your password"
                       className="pl-10 pr-11"
                     />
-                    <button type="button" onClick={() => setShow(s => !s)} disabled={busy} aria-label={show ? 'Hide password' : 'Show password'} className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-md text-surface-400 hover:text-surface-700 hover:bg-surface-50">
+                    <button type="button" onClick={() => setShow(s => !s)} disabled={busy} aria-label={show ? 'Hide password' : 'Show password'} className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-md text-surface-500 hover:text-surface-700 hover:bg-surface-50">
                       {show ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
                   </div>
@@ -266,32 +254,10 @@ export default function Login() {
                 </Button>
               </form>
             )}
-
-            <div className="flex items-center gap-3 text-xs text-surface-400">
-              <span className="flex-1 h-px bg-surface-200" /> Prototype only: demo accounts <span className="flex-1 h-px bg-surface-200" />
-            </div>
-
-            <div className="grid grid-cols-1 gap-3">
-              {Object.entries(ROLES).reverse().map(([key, r]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => { setForgot(false); fillDemo(key) }}
-                  disabled={busy}
-                  className="flex items-center gap-3 p-3 rounded-lg border border-dashed border-surface-300 bg-surface-0 hover:bg-surface-50 hover:border-surface-400 transition-colors text-left disabled:opacity-60"
-                >
-                  <r.icon size={18} className="shrink-0 text-brand-600" />
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-surface-800">Fill {r.label.toLowerCase()}</span>
-                    <span className="block text-xs text-surface-500 break-all">{r.demo.email}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
           </div>
         </div>
 
-        <p className="text-sm text-surface-400">Need access? Ask your organization admin to add you.</p>
+        <p className="text-sm text-surface-500">Need access? Ask your organization admin to add you.</p>
       </main>
 
       <aside className="hidden lg:flex flex-col items-center justify-center gap-14 bg-brand-600 text-white p-12 overflow-hidden">

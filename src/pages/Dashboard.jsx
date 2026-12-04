@@ -1,3 +1,4 @@
+import { STATUS_SERIES } from '../lib/statusSeries'
 import MilestoneProgress from '../components/MilestoneProgress'
 import { formatMoney, toBase } from '../lib/money'
 import Tabs from '../components/Tabs'
@@ -13,6 +14,7 @@ import { Rocket } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, AlertTriangle } from 'lucide-react'
 import Header from '../components/Header'
+import Card from '../components/Card'
 import StatCard from '../components/StatCard'
 import { StatusBadge, Badge, CountBadge, toneForStatus } from '../components/Badge'
 import Avatar from '../components/Avatar'
@@ -22,19 +24,12 @@ import useAuth from '../store/useAuth'
 import MemberDashboard from './MemberDashboard'
 
 
-const STATUS_SERIES = [
-  { key: 'backlog', label: 'Backlog', color: '#d0d5dd' },
-  { key: 'todo', label: 'To Do', color: '#98a2b3' },
-  { key: 'in-progress', label: 'In Progress', color: '#1570ef' },
-  { key: 'review', label: 'Review', color: '#dc6803' },
-  { key: 'done', label: 'Done', color: '#079455' },
-]
 
 const dayDiff = d => Math.round((new Date(d + 'T00:00:00') - new Date(new Date().toDateString())) / 86400000)
 
 function Section({ title, to, children, className = '' }) {
   return (
-    <section className={`bg-surface-0 border border-surface-300 rounded-lg shadow-sm ${className}`}>
+    <Card as="section" className={className}>
       <div className="flex items-center justify-between px-5 pt-5">
         <h2 className="text-base font-semibold text-surface-900">{title}</h2>
         {to && (
@@ -44,7 +39,7 @@ function Section({ title, to, children, className = '' }) {
         )}
       </div>
       <div className="p-5">{children}</div>
-    </section>
+    </Card>
   )
 }
 

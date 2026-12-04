@@ -1,0 +1,605 @@
+{
+  "generatedBy": "structflow-design-system skill. Do not edit by hand.",
+  "components": [
+    {
+      "name": "AddClientModal",
+      "import": "import AddClientModal from '@/components/AddClientModal'",
+      "props": [
+        "open",
+        "onClose"
+      ]
+    },
+    {
+      "name": "DropZone",
+      "import": "import { DropZone } from '@/components/Attachments'",
+      "props": [
+        "onAdd",
+        "count = 0",
+        "compact = false"
+      ]
+    },
+    {
+      "name": "AttachmentList",
+      "import": "import { AttachmentList } from '@/components/Attachments'",
+      "props": []
+    },
+    {
+      "name": "AttachmentCount",
+      "import": "import { AttachmentCount } from '@/components/Attachments'",
+      "props": [
+        "count"
+      ]
+    },
+    {
+      "name": "Avatar",
+      "import": "import Avatar from '@/components/Avatar'",
+      "props": [
+        "name",
+        "initials",
+        "size = 'md'",
+        "className",
+        "interactive = true"
+      ]
+    },
+    {
+      "name": "AvatarGroup",
+      "import": "import { AvatarGroup } from '@/components/Avatar'",
+      "props": [
+        "people",
+        "max = 4",
+        "size = 'sm'",
+        "interactive = true"
+      ]
+    },
+    {
+      "name": "Badge",
+      "import": "import { Badge } from '@/components/Badge'",
+      "props": [
+        "tone = 'gray'",
+        "size = 'md'",
+        "dot = true",
+        "children",
+        "className"
+      ]
+    },
+    {
+      "name": "StatusBadge",
+      "import": "import { StatusBadge } from '@/components/Badge'",
+      "props": [
+        "status"
+      ]
+    },
+    {
+      "name": "PriorityBadge",
+      "import": "import { PriorityBadge } from '@/components/Badge'",
+      "props": [
+        "priority"
+      ]
+    },
+    {
+      "name": "Tag",
+      "import": "import { Tag } from '@/components/Badge'",
+      "props": [
+        "children",
+        "className"
+      ]
+    },
+    {
+      "name": "CountBadge",
+      "import": "import { CountBadge } from '@/components/Badge'",
+      "props": [
+        "count",
+        "tone = 'gray'",
+        "className"
+      ]
+    },
+    {
+      "name": "BreakupModal",
+      "import": "import BreakupModal from '@/components/BreakupModal'",
+      "props": [
+        "project",
+        "onClose"
+      ]
+    },
+    {
+      "name": "CallButton",
+      "import": "import CallButton from '@/components/CallButton'",
+      "props": [
+        "className"
+      ]
+    },
+    {
+      "name": "CallLog",
+      "import": "import CallLog from '@/components/CallLog'",
+      "props": [
+        "entries",
+        "staff",
+        "perPerson",
+        "period",
+        "editable"
+      ]
+    },
+    {
+      "name": "Card",
+      "import": "import Card from '@/components/Card'",
+      "props": [
+        "as: Tag = 'div'",
+        "className",
+        "...props"
+      ]
+    },
+    {
+      "name": "CommandPalette",
+      "import": "import CommandPalette from '@/components/CommandPalette'",
+      "props": []
+    },
+    {
+      "name": "CommercialsModal",
+      "import": "import CommercialsModal from '@/components/CommercialsModal'",
+      "props": [
+        "project",
+        "onClose"
+      ]
+    },
+    {
+      "name": "ConfirmDialog",
+      "import": "import ConfirmDialog from '@/components/ConfirmDialog'",
+      "props": []
+    },
+    {
+      "name": "DepartmentFiguresModal",
+      "import": "import DepartmentFiguresModal from '@/components/DepartmentFiguresModal'",
+      "props": [
+        "milestoneId",
+        "onClose"
+      ]
+    },
+    {
+      "name": "DepartmentFiguresTable",
+      "import": "import DepartmentFiguresTable from '@/components/DepartmentFiguresTable'",
+      "props": [
+        "milestones",
+        "code",
+        "onEdit"
+      ]
+    },
+    {
+      "name": "EmptyState",
+      "import": "import EmptyState from '@/components/EmptyState'",
+      "props": [
+        "icon: Icon",
+        "title",
+        "description",
+        "action",
+        "secondary",
+        "steps",
+        "compact",
+        "className"
+      ]
+    },
+    {
+      "name": "Flag",
+      "import": "import Flag from '@/components/Flag'",
+      "props": [
+        "code",
+        "className = ''"
+      ]
+    },
+    {
+      "name": "FormField",
+      "import": "import { FormField } from '@/components/FormField'",
+      "props": [
+        "label",
+        "required",
+        "optional",
+        "group",
+        "children",
+        "hint",
+        "tag"
+      ]
+    },
+    {
+      "name": "Input",
+      "import": "import { Input } from '@/components/FormField'",
+      "props": []
+    },
+    {
+      "name": "Textarea",
+      "import": "import { Textarea } from '@/components/FormField'",
+      "props": []
+    },
+    {
+      "name": "Select",
+      "import": "import { Select } from '@/components/FormField'",
+      "props": [
+        "value",
+        "onChange",
+        "children",
+        "className",
+        "required",
+        "disabled",
+        "name",
+        "size",
+        "...rest"
+      ]
+    },
+    {
+      "name": "Button",
+      "import": "import { Button } from '@/components/FormField'",
+      "props": [
+        "variant = 'primary'",
+        "size = 'md'",
+        "className",
+        "...props"
+      ]
+    },
+    {
+      "name": "Checkbox",
+      "import": "import { Checkbox } from '@/components/FormField'",
+      "props": [
+        "checked",
+        "onChange",
+        "label",
+        "supporting"
+      ]
+    },
+    {
+      "name": "Toggle",
+      "import": "import { Toggle } from '@/components/FormField'",
+      "props": [
+        "checked",
+        "onChange",
+        "label",
+        "supporting"
+      ]
+    },
+    {
+      "name": "Alert",
+      "import": "import { Alert } from '@/components/FormField'",
+      "props": [
+        "tone = 'info'",
+        "icon",
+        "action",
+        "children"
+      ]
+    },
+    {
+      "name": "GlobalModals",
+      "import": "import GlobalModals from '@/components/GlobalModals'",
+      "props": []
+    },
+    {
+      "name": "Header",
+      "import": "import Header from '@/components/Header'",
+      "props": [
+        "title",
+        "subtitle",
+        "actions",
+        "compact: asked"
+      ]
+    },
+    {
+      "name": "IconButton",
+      "import": "import IconButton from '@/components/IconButton'",
+      "props": [
+        "label",
+        "tone = 'neutral'",
+        "to",
+        "className",
+        "children",
+        "...props"
+      ]
+    },
+    {
+      "name": "InvoiceModal",
+      "import": "import InvoiceModal from '@/components/InvoiceModal'",
+      "props": [
+        "milestoneId",
+        "onClose"
+      ]
+    },
+    {
+      "name": "LiveSync",
+      "import": "import LiveSync from '@/components/LiveSync'",
+      "props": []
+    },
+    {
+      "name": "LocationInput",
+      "import": "import LocationInput from '@/components/LocationInput'",
+      "props": [
+        "value",
+        "country",
+        "onType",
+        "onPick",
+        "className",
+        "...props"
+      ]
+    },
+    {
+      "name": "LogHoursModal",
+      "import": "import LogHoursModal from '@/components/LogHoursModal'",
+      "props": [
+        "open",
+        "preset",
+        "onClose"
+      ]
+    },
+    {
+      "name": "LoginIllustration",
+      "import": "import LoginIllustration from '@/components/LoginIllustration'",
+      "props": []
+    },
+    {
+      "name": "MilestoneFormModal",
+      "import": "import MilestoneFormModal from '@/components/MilestoneFormModal'",
+      "props": [
+        "open",
+        "milestone",
+        "projectId",
+        "projects",
+        "onClose"
+      ]
+    },
+    {
+      "name": "MilestoneProgress",
+      "import": "import MilestoneProgress from '@/components/MilestoneProgress'",
+      "props": [
+        "project",
+        "compact = false",
+        "className"
+      ]
+    },
+    {
+      "name": "MissedCallModal",
+      "import": "import MissedCallModal from '@/components/MissedCallModal'",
+      "props": [
+        "open",
+        "onClose"
+      ]
+    },
+    {
+      "name": "Modal",
+      "import": "import Modal from '@/components/Modal'",
+      "props": [
+        "open",
+        "onClose",
+        "title",
+        "children",
+        "wide",
+        "footer"
+      ]
+    },
+    {
+      "name": "PaymentBadge",
+      "import": "import PaymentBadge from '@/components/PaymentBadge'",
+      "props": [
+        "status"
+      ]
+    },
+    {
+      "name": "PeriodFilter",
+      "import": "import PeriodFilter from '@/components/PeriodFilter'",
+      "props": [
+        "value",
+        "onChange"
+      ]
+    },
+    {
+      "name": "PersonDialog",
+      "import": "import PersonDialog from '@/components/PersonDialog'",
+      "props": []
+    },
+    {
+      "name": "ProgressBar",
+      "import": "import ProgressBar from '@/components/ProgressBar'",
+      "props": [
+        "value",
+        "size = 'sm'",
+        "label = 'Progress'",
+        "className"
+      ]
+    },
+    {
+      "name": "ProjectFormModal",
+      "import": "import ProjectFormModal from '@/components/ProjectFormModal'",
+      "props": [
+        "open",
+        "onClose",
+        "project",
+        "onAddClient"
+      ]
+    },
+    {
+      "name": "ProjectRequests",
+      "import": "import ProjectRequests from '@/components/ProjectRequests'",
+      "props": []
+    },
+    {
+      "name": "RequestAccessModal",
+      "import": "import RequestAccessModal from '@/components/RequestAccessModal'",
+      "props": [
+        "open",
+        "onClose"
+      ]
+    },
+    {
+      "name": "SegmentedControl",
+      "import": "import SegmentedControl from '@/components/SegmentedControl'",
+      "props": [
+        "options",
+        "value",
+        "onChange",
+        "label"
+      ]
+    },
+    {
+      "name": "Sidebar",
+      "import": "import Sidebar from '@/components/Sidebar'",
+      "props": []
+    },
+    {
+      "name": "AutoTag",
+      "import": "import { AutoTag } from '@/components/SmartFill'",
+      "props": [
+        "state = 'auto'",
+        "why"
+      ]
+    },
+    {
+      "name": "SmartSummary",
+      "import": "import { SmartSummary } from '@/components/SmartFill'",
+      "props": [
+        "detected = []",
+        "assumed = []",
+        "notes = []"
+      ]
+    },
+    {
+      "name": "Starters",
+      "import": "import { Starters } from '@/components/SmartFill'",
+      "props": [
+        "items",
+        "onPick"
+      ]
+    },
+    {
+      "name": "StatCard",
+      "import": "import StatCard from '@/components/StatCard'",
+      "props": [
+        "label",
+        "value",
+        "sub",
+        "trend",
+        "className"
+      ]
+    },
+    {
+      "name": "Tabs",
+      "import": "import Tabs from '@/components/Tabs'",
+      "props": [
+        "tabs",
+        "active",
+        "onChange",
+        "bare"
+      ]
+    },
+    {
+      "name": "TaskAttachments",
+      "import": "import TaskAttachments from '@/components/TaskAttachments'",
+      "props": [
+        "taskId",
+        "readOnly"
+      ]
+    },
+    {
+      "name": "TaskComments",
+      "import": "import TaskComments from '@/components/TaskComments'",
+      "props": [
+        "taskId"
+      ]
+    },
+    {
+      "name": "TaskFormModal",
+      "import": "import TaskFormModal from '@/components/TaskFormModal'",
+      "props": [
+        "open",
+        "onClose",
+        "task",
+        "presetStatus",
+        "defaultProjectId",
+        "defaultMilestoneId"
+      ]
+    },
+    {
+      "name": "TeamDayView",
+      "import": "import TeamDayView from '@/components/TeamDayView'",
+      "props": [
+        "date",
+        "people",
+        "entries",
+        "onPerson",
+        "onEntry",
+        "onSlot",
+        "onChange",
+        "taken"
+      ]
+    },
+    {
+      "name": "TimeCalendar",
+      "import": "import TimeCalendar from '@/components/TimeCalendar'",
+      "props": [
+        "days",
+        "entries",
+        "onSlot",
+        "onEntry",
+        "onChange",
+        "taken"
+      ]
+    },
+    {
+      "name": "TimeField",
+      "import": "import TimeField from '@/components/TimeField'",
+      "props": [
+        "value",
+        "onChange",
+        "className",
+        "autoFocus",
+        "...props"
+      ]
+    },
+    {
+      "name": "TimeSlotFields",
+      "import": "import TimeSlotFields from '@/components/TimeSlotFields'",
+      "props": [
+        "value",
+        "onChange",
+        "conflicts = []"
+      ]
+    },
+    {
+      "name": "Toast",
+      "import": "import Toast from '@/components/Toast'",
+      "props": []
+    },
+    {
+      "name": "Tour",
+      "import": "import Tour from '@/components/Tour'",
+      "props": []
+    },
+    {
+      "name": "WorkLog",
+      "import": "import WorkLog from '@/components/WorkLog'",
+      "props": [
+        "task",
+        "canLog",
+        "readOnly",
+        "openSignal"
+      ]
+    },
+    {
+      "name": "AnimatedNumber",
+      "import": "import { AnimatedNumber } from '@/components/charts'",
+      "props": []
+    },
+    {
+      "name": "Donut",
+      "import": "import { Donut } from '@/components/charts'",
+      "props": [
+        "data",
+        "size = 168",
+        "stroke = 20",
+        "centerValue",
+        "centerLabel"
+      ]
+    },
+    {
+      "name": "BarChart",
+      "import": "import { BarChart } from '@/components/charts'",
+      "props": [
+        "data",
+        "height = 160",
+        "unit = 'h'"
+      ]
+    }
+  ]
+}

@@ -43,7 +43,6 @@
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', 'SF Mono', monospace;
 
-  --text-2xs: 0.75rem;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 0.875rem;
@@ -53,23 +52,23 @@
   --text-3xl: 1.875rem;
 
   --color-background: #ffffff;
-  --color-foreground: #101828;
+  --color-foreground: var(--color-surface-900);
   --color-card: #ffffff;
-  --color-card-foreground: #101828;
+  --color-card-foreground: var(--color-surface-900);
   --color-popover: #ffffff;
-  --color-popover-foreground: #101828;
-  --color-primary: #1570ef;
+  --color-popover-foreground: var(--color-surface-900);
+  --color-primary: var(--color-brand-600);
   --color-primary-foreground: #ffffff;
   --color-secondary: #ffffff;
-  --color-secondary-foreground: #344054;
-  --color-muted: #f9fafb;
-  --color-muted-foreground: #667085;
-  --color-accent: #f9fafb;
-  --color-accent-foreground: #344054;
-  --color-destructive: #d92d20;
-  --color-border: #eaecf0;
-  --color-input: #d0d5dd;
-  --color-ring: #1570ef;
+  --color-secondary-foreground: var(--color-surface-700);
+  --color-muted: var(--color-surface-50);
+  --color-muted-foreground: var(--color-surface-500);
+  --color-accent: var(--color-surface-50);
+  --color-accent-foreground: var(--color-surface-700);
+  --color-destructive: var(--color-danger);
+  --color-border: var(--color-surface-200);
+  --color-input: var(--color-surface-300);
+  --color-ring: var(--color-brand-600);
 
   --radius-xs: 4px;
   --radius-sm: 6px;

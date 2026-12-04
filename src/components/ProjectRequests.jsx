@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { UserPlus } from 'lucide-react'
+import { Bell, UserPlus } from 'lucide-react'
 import Avatar from './Avatar'
 import { Button, Select } from './FormField'
 import useStore from '../store/useStore'
@@ -10,9 +10,10 @@ import { useAccess, ACCESS_LEVELS } from '../lib/access'
 
 const STATUS = { pending: 'Waiting', accepted: 'Accepted', declined: 'Declined' }
 
-// The team member's project requests, in the top bar: ones to answer (projects they run) and ones they sent.
+// Project requests in the top bar. A team member sees the ones to answer (projects they run) and the ones
+// they sent. The admin sees every request under the bell, to follow them; the project owner answers.
 export default function ProjectRequests() {
-  const { isMember, staffId } = useAccess()
+  const { isMember, isAdmin, staffId } = useAccess()
   const requests = useStore(s => s.accessRequests)
   const projects = useStore(s => s.projects)
   const staff = useStore(s => s.staff)
@@ -29,12 +30,31 @@ export default function ProjectRequests() {
     return () => { document.removeEventListener('mousedown', away); window.removeEventListener('keydown', esc) }
   }, [open])
 
-  if (!isMember) return null
+  if (!isMember && !isAdmin) return null
 
   const project = id => projects.find(p => p.id === id)
   const person = id => staff.find(s => s.id === id)
   const incoming = requests.filter(r => r.status === 'pending' && project(r.projectId)?.managerId === staffId)
   const mine = requests.filter(r => r.staffId === staffId && project(r.projectId)).slice().reverse()
+  // the admin follows all of them
+  const known = requests.filter(r => project(r.projectId)).slice().reverse()
+  const waiting = known.filter(r => r.status === 'pending')
+  const answered = known.filter(r => r.status !== 'pending').slice(0, 10)
+  const count = isAdmin ? waiting.length : incoming.length
+  const countText = isAdmin ? 'waiting' : 'to answer'
+  const Icon = isAdmin ? Bell : UserPlus
+  const badge = status => `text-xs font-semibold px-2 py-0.5 rounded-full border whitespace-nowrap ${status === 'accepted' ? 'bg-success-light text-success-dark border-success-border' : status === 'declined' ? 'bg-surface-100 text-surface-600 border-surface-300' : 'bg-warning-light text-warning-dark border-warning-border'}`
+  const adminRow = r => (
+    <li key={r.id} data-request={r.id} className="flex items-center gap-2 py-2">
+      <Avatar name={person(r.staffId)?.name} size="sm" interactive={false} />
+      <div className="flex-1 min-w-0">
+        <p className="text-sm text-surface-700"><b className="text-surface-900">{person(r.staffId)?.name}</b> · {project(r.projectId).name}</p>
+        <p className="text-xs text-surface-500">Owner: {person(project(r.projectId).managerId)?.name || '—'}</p>
+      </div>
+      <span className={badge(r.status)}>{STATUS[r.status]}</span>
+      <Link to={`/projects/${r.projectId}`} onClick={() => setOpen(false)} className="text-xs font-semibold text-brand-700 hover:underline">Open</Link>
+    </li>
+  )
 
   async function answer(request, status) {
     const who = person(request.staffId)?.name
@@ -54,12 +74,24 @@ export default function ProjectRequests() {
 
   return (
     <div className="relative" ref={box}>
-      <button type="button" data-tour="requests" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={incoming.length ? `Project requests, ${incoming.length} to answer` : 'Project requests'} title="Project requests" className="relative h-9 w-9 flex items-center justify-center rounded-md text-surface-600 hover:bg-surface-100">
-        <UserPlus size={18} />
-        {incoming.length > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-danger text-white text-2xs font-semibold leading-4 text-center">{incoming.length}</span>}
+      <button type="button" data-tour="requests" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={count ? `Project requests, ${count} ${countText}` : 'Project requests'} title="Project requests" className="relative h-9 w-9 flex items-center justify-center rounded-md text-surface-600 hover:bg-surface-100">
+        <Icon size={18} />
+        {count > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-danger text-white text-xs font-semibold leading-4 text-center">{count}</span>}
       </button>
       {open && (
         <div role="region" aria-label="Project requests" className="fixed sm:absolute inset-x-3 sm:inset-x-auto sm:right-0 top-14 sm:top-11 z-40 sm:w-96 max-h-[70vh] overflow-y-auto rounded-lg border border-surface-300 bg-surface-0 shadow-lg">
+          {isAdmin ? <>
+            <section className="p-3 border-b border-surface-200">
+              <h2 className="text-sm font-semibold text-surface-900">Waiting for the project owner</h2>
+              {!waiting.length && <p className="mt-1 text-xs text-surface-500">No project requests are waiting.</p>}
+              <ul className="mt-1 divide-y divide-surface-200">{waiting.map(adminRow)}</ul>
+            </section>
+            <section className="p-3">
+              <h2 className="text-sm font-semibold text-surface-900">Answered</h2>
+              {!answered.length && <p className="mt-1 text-xs text-surface-500">Nothing answered yet.</p>}
+              <ul className="mt-1 divide-y divide-surface-200">{answered.map(adminRow)}</ul>
+            </section>
+          </> : <>
           <section className="p-3 border-b border-surface-200">
             <h2 className="text-sm font-semibold text-surface-900">For your projects</h2>
             {!incoming.length && <p className="mt-1 text-xs text-surface-500">No one is waiting for an answer.</p>}
@@ -91,13 +123,14 @@ export default function ProjectRequests() {
                     <p className="text-sm text-surface-800 truncate">{project(r.projectId).name}</p>
                     <p className="text-xs text-surface-500">Owner: {person(project(r.projectId).managerId)?.name || '—'}</p>
                   </div>
-                  <span className={`text-2xs font-semibold px-2 py-0.5 rounded-full border ${r.status === 'accepted' ? 'bg-success-light text-success-dark border-success-border' : r.status === 'declined' ? 'bg-surface-100 text-surface-600 border-surface-300' : 'bg-warning-light text-warning-dark border-warning-border'}`}>{STATUS[r.status]}</span>
+                  <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${r.status === 'accepted' ? 'bg-success-light text-success-dark border-success-border' : r.status === 'declined' ? 'bg-surface-100 text-surface-600 border-surface-300' : 'bg-warning-light text-warning-dark border-warning-border'}`}>{STATUS[r.status]}</span>
                   {r.status === 'pending' && <button type="button" onClick={() => useStore.getState().cancelRequest(r.id)} className="text-xs font-semibold text-brand-700 hover:underline">Cancel</button>}
                   {r.status === 'accepted' && <Link to={`/projects/${r.projectId}`} onClick={() => setOpen(false)} className="text-xs font-semibold text-brand-700 hover:underline">Open</Link>}
                 </li>
               ))}
             </ul>
           </section>
+          </>}
         </div>
       )}
     </div>

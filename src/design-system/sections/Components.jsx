@@ -1,5 +1,15 @@
 import { useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
+import Card from '@/components/Card'
+import IconButton from '@/components/IconButton'
+import SegmentedControl from '@/components/SegmentedControl'
+import PaymentBadge from '@/components/PaymentBadge'
+import MilestoneProgress from '@/components/MilestoneProgress'
+import PeriodFilter from '@/components/PeriodFilter'
+import Flag from '@/components/Flag'
+import EmptyState from '@/components/EmptyState'
+import { defaultPeriod } from '@/lib/period'
+import useStore from '@/store/useStore'
 import { Demo, Section, Sub } from './Primitives'
 import { Alert, Button, Checkbox, FormField, Input, Select, Textarea, Toggle } from '@/components/FormField'
 import { Badge, CountBadge, PriorityBadge, StatusBadge, Tag } from '@/components/Badge'
@@ -29,6 +39,9 @@ export default function Components() {
   const [tab, setTab] = useState('all')
   const [modal, setModal] = useState(false)
   const [files, setFiles] = useState([])
+  const [view, setView] = useState('week')
+  const [period, setPeriod] = useState(defaultPeriod)
+  const project = useStore(s => s.projects[0])
 
   return (
     <>
@@ -75,7 +88,7 @@ export default function Components() {
 </FormField>
 
 <Checkbox checked={on} onChange={e => setOn(e.target.checked)} label="Create another" />
-<Toggle checked={on} onChange={e => setOn(e.target.checked)} label="Email alerts" supporting="Task assignments" />`}
+<Toggle checked={on} onChange={e => setOn(e.target.checked)} label="Email alerts" supporting="Job assignments" />`}
           props={[
             ['FormField.label', 'string', '', 'Visible label'],
             ['FormField.required', 'boolean', 'false', 'Adds a red asterisk'],
@@ -94,10 +107,10 @@ export default function Components() {
             </Select>
           </FormField>
           <FormField label="Due date" hint="Helper text sits here"><Input type="date" /></FormField>
-          <FormField label="Error state"><Input className="border-danger" defaultValue="invalid value" /><p className="text-xs text-danger">Give the task a title</p></FormField>
+          <FormField label="Error state"><Input aria-invalid="true" defaultValue="invalid value" /><p className="text-xs text-danger">Give the job a title</p></FormField>
           <div className="sm:col-span-2"><FormField label="Description"><Textarea placeholder="Add context, drawing refs, or notes…" /></FormField></div>
           <Checkbox checked={check} onChange={e => setCheck(e.target.checked)} label="Create another" />
-          <Toggle checked={toggle} onChange={e => setToggle(e.target.checked)} label="Email alerts" supporting="Task assignments" />
+          <Toggle checked={toggle} onChange={e => setToggle(e.target.checked)} label="Email alerts" supporting="Job assignments" />
         </Demo>
 
         <Demo
@@ -174,7 +187,7 @@ export default function Components() {
           id="cards" title="Cards and stat tiles" description="Cards are white, 12px radius, a 1px surface-300 border and shadow-sm. Stat tiles are the same card with a label, a large number and a caption."
           importLine="import StatCard from '@/components/StatCard'"
           className="grid sm:grid-cols-3 gap-4"
-          code={`<StatCard label="Open tasks" value={11} sub="2 overdue" />
+          code={`<StatCard label="Open jobs" value={11} sub="2 overdue" />
 
 <section className="bg-surface-0 border border-surface-300 rounded-lg shadow-sm p-5">
   ...
@@ -182,7 +195,7 @@ export default function Components() {
           props={[['label', 'string', '', 'Small caption'], ['value', 'ReactNode', '', 'Large figure. Use <AnimatedNumber> for count-up'], ['sub', 'string', '', 'Supporting text'], ['trend', 'number', '', 'Optional +/- percentage']]}
         >
           <StatCard label="Active projects" value={<AnimatedNumber value={3} />} sub="5 total" />
-          <StatCard label="Open tasks" value={<AnimatedNumber value={11} />} sub="2 overdue" />
+          <StatCard label="Open jobs" value={<AnimatedNumber value={11} />} sub="2 overdue" />
           <StatCard label="Revenue collected" value="₹2.0M" sub="₹4.9M pending" />
         </Demo>
 
@@ -236,8 +249,8 @@ export default function Components() {
           props={[['tone', "'info' | 'success' | 'warning' | 'error'", "'info'", ''], ['icon', 'ReactNode', '', 'Leading icon'], ['action', 'ReactNode', '', 'Right-aligned control']]}
         >
           <Alert tone="info">New milestone template available.</Alert>
-          <Alert tone="success">Task created.</Alert>
-          <Alert tone="warning">2 tasks are past due.</Alert>
+          <Alert tone="success">Job created.</Alert>
+          <Alert tone="warning">2 jobs are past due.</Alert>
           <Alert tone="error" action={<Button size="sm" variant="secondary">Retry</Button>}>Unable to reach the server.</Alert>
         </Demo>
 
@@ -245,7 +258,7 @@ export default function Components() {
           id="toast" title="Toast" description="Outcome message after a create, with Undo and View actions. Auto-dismisses after 9 seconds. Mount <Toast /> once in the app shell."
           importLine="import useToast from '@/store/useToast'"
           code={`useToast.getState().show({
-  title: 'Task created',
+  title: 'Job created',
   detail: 'Foundation check · Ravi Sharma · due Fri, 27 Nov',
   actions: [
     { label: 'Undo', onClick: () => deleteTask(id) },
@@ -254,14 +267,14 @@ export default function Components() {
 })`}
           props={[['title', 'string', '', ''], ['detail', 'string', '', 'Second line'], ['actions', '{ label, onClick? , to? }[]', '', 'Buttons on the toast'], ['duration', 'number (ms)', '9000', '']]}
         >
-          <Button variant="secondary" onClick={() => useToast.getState().show({ title: 'Task created', detail: 'Foundation check · Ravi Sharma · due Fri, 27 Nov', actions: [{ label: 'Undo', onClick: () => {} }] })}>Show toast</Button>
+          <Button variant="secondary" onClick={() => useToast.getState().show({ title: 'Job created', detail: 'Foundation check · Ravi Sharma · due Fri, 27 Nov', actions: [{ label: 'Undo', onClick: () => {} }] })}>Show toast</Button>
         </Demo>
 
         <Demo
           id="modal" title="Modal" description="Centered dialog with a fixed header and footer and a scrolling body. Esc and backdrop click close it."
           importLine="import Modal from '@/components/Modal'"
-          code={`<Modal open={open} onClose={() => setOpen(false)} title="New Task" wide
-  footer={<><span /> <Button>Create Task</Button></>}>
+          code={`<Modal open={open} onClose={() => setOpen(false)} title="New job" wide
+  footer={<><span /> <Button>Create job</Button></>}>
   ...form...
 </Modal>`}
           props={[['open', 'boolean', '', ''], ['onClose', '() => void', '', ''], ['title', 'string', '', ''], ['wide', 'boolean', 'false', '640px instead of 480px'], ['footer', 'ReactNode', '', 'Pinned action bar']]}
@@ -299,6 +312,38 @@ export default function Components() {
         </Demo>
 
         <Demo
+          id="surfaces" title="Card, icon button and segmented control" description="One surface, one icon-only action, one small view switch. Use these instead of repeating classes."
+          importLine="import Card from '@/components/Card'"
+          className="flex flex-col gap-4"
+          code={`<Card className="p-5">...</Card>
+<IconButton label="Edit milestone"><Pencil size={14} /></IconButton>
+<IconButton tone="danger" label="Delete milestone"><Trash2 size={14} /></IconButton>
+<SegmentedControl label="View" options={[['day', 'Day'], ['week', 'Week']]} value={view} onChange={setView} />`}
+          props={[['IconButton.label', 'string', '', 'Required: accessible name and tooltip'], ['IconButton.tone', "'neutral' | 'success' | 'danger'", "'neutral'", 'Hover colour'], ['IconButton.to', 'string', '', 'Renders a link']]}
+        >
+          <Card className="p-5 text-sm text-surface-700">A card</Card>
+          <div className="flex gap-1"><IconButton label="Edit"><Pencil size={14} /></IconButton><IconButton tone="danger" label="Delete"><Trash2 size={14} /></IconButton></div>
+          <div className="w-fit"><SegmentedControl label="View" options={[['day', 'Day'], ['week', 'Week']]} value={view} onChange={setView} /></div>
+        </Demo>
+
+        <Demo
+          id="domain" title="Payment status, progress, period, flag and empty state" description="Product components. Progress counts achieved milestones equally, never by money."
+          importLine="import PaymentBadge from '@/components/PaymentBadge'"
+          className="flex flex-col gap-4"
+          code={`<PaymentBadge status="ready" />
+<MilestoneProgress project={project} compact />
+<PeriodFilter value={period} onChange={setPeriod} />
+<Flag code="IN" />
+<EmptyState compact title="No jobs yet" description="Jobs you are assigned appear here." />`}
+        >
+          <Row label="Payment status">{['pending', 'ready', 'requested', 'invoiced', 'paid'].map(s => <PaymentBadge key={s} status={s} />)}</Row>
+          <Row label="Milestone progress">{project ? <MilestoneProgress project={project} compact /> : <span className="text-sm text-surface-500">Needs a project in the workspace</span>}</Row>
+          <Row label="Revenue period"><PeriodFilter value={period} onChange={setPeriod} /></Row>
+          <Row label="Flag"><Flag code="IN" /><Flag code="AE" /></Row>
+          <EmptyState compact icon={Plus} title="No jobs yet" description="Jobs you are assigned appear here." />
+        </Demo>
+
+        <Demo
           id="smart-fill" title="Smart fill" description="Pieces of the AI-assisted forms: provenance tags, the summary with reasons and Undo, and contextual starter lines."
           importLine="import { AutoTag, SmartSummary, Starters } from '@/components/SmartFill'"
           className="flex flex-col gap-4"
@@ -319,12 +364,12 @@ export default function Components() {
       <Section id="patterns" title="Patterns" description="Larger compositions. See the source files for the full implementations.">
         <div className="grid md:grid-cols-2 gap-4">
           {[
-            ['Sidebar', 'components/Sidebar.jsx', 'Light gray panel, grouped nav (Workspace, Management, Resources), live count badges, white active pill, user card with sign-out, icon-only collapsed mode. Admin sees Management; members see My Work and My Tasks.'],
+            ['Sidebar', 'components/Sidebar.jsx', 'Light gray panel, grouped nav (Workspace, Management, Resources), live count badges, white active pill, user card with sign-out, icon-only collapsed mode. Admin sees Management; members see My Work and My Jobs.'],
             ['Header and global search', 'components/Header.jsx, CommandPalette.jsx', 'Page title, a wide search bar that opens the command palette (⌘K), notifications and the account menu. Search results are scoped by role.'],
             ['Smart-fill task form', 'components/TaskFormModal.jsx, lib/smartTask.js', 'One typed line fills project, assignee, priority, due date, hours and type. Auto tags, assumptions with Undo, starters, attachments, outcome toast.'],
             ['Smart-fill project form', 'components/ProjectFormModal.jsx, lib/smartProject.js', 'Parses client, type, location, ₹ value and duration. Confirms the contract value before creating. Attachments are filed in the Files module.'],
             ['Task comments and history', 'components/TaskComments.jsx', 'Composer with @mentions and quick replies, comment thread, automatic History feed, edit and delete own.'],
-            ['Role-based access', 'lib/access.js, store/useAuth.js, App.jsx', 'Admin and Team member roles. Route guards, scoped data and hidden money fields. The API must enforce the same rules.'],
+            ['Role-based access', 'lib/access.js, store/useAuth.js, App.jsx', 'Admin, Finance and Team member roles. Route guards, scoped data and hidden money fields. The API must enforce the same rules.'],
           ].map(([t, file, d]) => (
             <div key={t} className="rounded-lg border border-surface-300 bg-surface-0 p-5 shadow-sm flex flex-col gap-2">
               <h3 className="font-semibold text-surface-900">{t}</h3>

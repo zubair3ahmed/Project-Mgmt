@@ -4,10 +4,12 @@ const enumValues = t => t.slice(5).split('|')
 const isEnum = t => t.startsWith('enum:')
 const kebab = s => s.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase()
 const RESERVED = { order: 'sort_order' }
-const colName = name => RESERVED[name] || kebab(name)
+const QUOTED = new Set(['end']) // words PostgreSQL only accepts as column names in quotes
+const colName = name => { const c = RESERVED[name] || kebab(name); return QUOTED.has(c) ? `"${c}"` : c }
 
 export function sqlColumnType(field) {
   const t = field.type
+  if (field.sql) return field.sql
   if (t === 'id') return 'text'
   if (t === 'string') return 'text'
   if (t === 'number') return field.money ? 'numeric(14,2)' : 'numeric(8,2)'
@@ -24,6 +26,7 @@ export function generateSql(entities) {
   const byName = Object.fromEntries(entities.map(e => [e.name, e]))
   const out = ['-- StructFlow reference schema (PostgreSQL). Generated from src/design-system/backendSpec.js', '-- Run: npm run docs:backend', '']
   const joins = []
+  const keys = [] // added after every table exists, so the order of the tables does not matter
   for (const e of entities) {
     const cols = []
     const checks = []
@@ -37,11 +40,15 @@ export function generateSql(entities) {
       if (f.name === 'id') parts.push('primary key')
       else if (f.required) parts.push('not null')
       if (f.unique) parts.push('unique')
-      if (f.ref) parts.push(`references ${byName[f.ref].table}(id)${f.required ? ' on delete restrict' : ' on delete set null'}`)
+      if (f.ref) keys.push(`alter table ${e.table} add foreign key (${col}) references ${byName[f.ref].table}(id) on delete ${f.required ? 'restrict' : 'set null'};`)
+      if (col === 'created_at') parts.push('default now()')
       cols.push(parts.join(' '))
       if (isEnum(f.type)) checks.push(`  check (${col} in (${enumValues(f.type).map(v => `'${v}'`).join(', ')}))`)
     }
-    cols.push('  created_at timestamptz not null default now()', '  updated_at timestamptz not null default now()')
+    // every table gets both timestamps, unless the entity already lists one itself
+    for (const name of ['created_at', 'updated_at']) {
+      if (!e.fields.some(f => colName(f.name) === name)) cols.push(`  ${name} timestamptz not null default now()`)
+    }
     out.push(`-- ${e.description}`, `create table ${e.table} (`, [...cols, ...checks].join(',\n'), ');', '')
   }
   for (const { entity, field } of joins) {
@@ -57,6 +64,7 @@ export function generateSql(entities) {
       '',
     )
   }
+  out.push(...keys, '')
   out.push(
     'create index on tasks (project_id);',
     'create index on tasks (assignee_id);',
@@ -260,9 +268,9 @@ export function generateBackendMd({ entities, custom, permissions, rules }) {
   md.push('4. Run the API, then copy `.env.example` to `.env.local` and set `VITE_API_URL=http://localhost:4000/api`.')
   md.push('5. Replace the mock store calls with `src/api` calls (see section 5).', '')
   md.push('## 2. Authentication and roles', '')
-  md.push('- `POST /auth/login` with `{ email, password, as }` where `as` is `admin`, `finance` or `member` (the tab used on the sign-in page).')
+  md.push('- `POST /auth/login` with `{ email, password }`. The account decides the role. `as` (`admin`, `finance` or `member`) is optional; the sign-in page does not send it.')
   md.push('- Return `{ token, user: { id, email, role, staffId, name, title } }`. Send the token as `Authorization: Bearer <token>`.')
-  md.push('- Reject with 401 for wrong credentials, 403 with code `WRONG_ROLE` when the account role differs from `as`, 403 with code `ACCOUNT_DISABLED` for inactive staff, and 429 after repeated failures.', '')
+  md.push('- Reject with 401 for wrong credentials, 403 with code `WRONG_ROLE` when `as` is sent and differs from the account role, 403 with code `ACCOUNT_DISABLED` for inactive staff, and 429 after repeated failures.', '')
   md.push('## 3. Permissions', '', '| Resource | Admin | Finance | Member |', '|---|---|---|---|')
   for (const p of permissions) md.push(`| ${p.resource} | ${p.admin} | ${p.finance || 'No access.'} | ${p.member} |`)
   md.push('', '## 4. Business rules', '')

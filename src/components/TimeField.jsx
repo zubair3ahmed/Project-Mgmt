@@ -67,7 +67,7 @@ export default function TimeField({ value, onChange, className, autoFocus, ...pr
 
   return (
     <div ref={box} className="relative" onBlur={() => { setOpen(false); commit() }} onKeyDown={key}>
-      <Clock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400 pointer-events-none" />
+      <Clock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-500 pointer-events-none" />
       <Input
         {...props}
         role="combobox"
@@ -89,11 +89,11 @@ export default function TimeField({ value, onChange, className, autoFocus, ...pr
         // pressing inside the picker must not take focus from the field, or it would close before the tap lands
         <div id={panelId} data-panel role="group" aria-label="Pick a time" onMouseDown={e => e.preventDefault()} style={{ left: place.left, top: place.top, width: WIDTH }}
           className="fixed z-[80] max-w-[calc(100vw-1.5rem)] rounded-lg border border-surface-300 bg-surface-0 p-3 shadow-lg">
-          <p className="mb-1.5 text-2xs font-semibold uppercase tracking-wide text-surface-500">Hour</p>
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-surface-500">Hour</p>
           <div className="grid grid-cols-6 gap-1">
             {HOURS.map(h => <Cell key={h} selected={h === hour} label={`${h} hours`} onClick={() => { onChange(`${h}:${minute || '00'}`); setText(`${h}:${minute || '00'}`); setBad(false) }}>{h}</Cell>)}
           </div>
-          <p className="mb-1.5 mt-3 text-2xs font-semibold uppercase tracking-wide text-surface-500">Minute</p>
+          <p className="mb-1.5 mt-3 text-xs font-semibold uppercase tracking-wide text-surface-500">Minute</p>
           <div className="grid grid-cols-6 gap-1">
             {MINUTES.map(m => <Cell key={m} selected={m === minute} label={`${m} minutes`} onClick={() => { const v = `${hour || String(new Date().getHours()).padStart(2, '0')}:${m}`; onChange(v); setText(v); setBad(false); setOpen(false) }}>{m}</Cell>)}
           </div>

@@ -45,7 +45,7 @@ create table project_stages (
 create table projects (
   id text primary key,
   name text not null,
-  client_id text not null references clients(id) on delete restrict,
+  client_id text not null,
   type text not null,
   location text not null,
   country text not null,
@@ -57,10 +57,10 @@ create table projects (
   end_date date,
   contract_value numeric(14,2),
   description text,
-  manager_id text not null references staff(id) on delete restrict,
-  created_by_id text references staff(id) on delete set null,
-  access text,
-  current_stage text references project_stages(id) on delete set null,
+  manager_id text not null,
+  created_by_id text,
+  access jsonb,
+  current_stage text,
   progress integer,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -74,9 +74,9 @@ create table tasks (
   id text primary key,
   title text not null,
   description text,
-  project_id text not null references projects(id) on delete restrict,
-  assignee_id text not null references staff(id) on delete restrict,
-  reporter_id text references staff(id) on delete set null,
+  project_id text not null,
+  assignee_id text not null,
+  reporter_id text,
   status text not null,
   priority text not null,
   type text not null,
@@ -89,7 +89,7 @@ create table tasks (
   estimated_hours numeric(8,2),
   logged_hours numeric(8,2),
   tags text[],
-  milestone_id text references milestones(id) on delete set null,
+  milestone_id text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (status in ('backlog', 'todo', 'in-progress', 'review', 'done')),
@@ -101,9 +101,9 @@ create table tasks (
 -- Comments and the automatic history feed. type=system entries are written by the server.
 create table task_comments (
   id text primary key,
-  task_id text not null references tasks(id) on delete restrict,
+  task_id text not null,
   type text not null,
-  author_id text references staff(id) on delete set null,
+  author_id text,
   author_name text not null,
   text text not null,
   edited boolean,
@@ -116,12 +116,12 @@ create table task_comments (
 -- Files attached to a task. Upload with multipart/form-data, store in object storage, return the URL.
 create table task_attachments (
   id text primary key,
-  task_id text not null references tasks(id) on delete restrict,
+  task_id text not null,
   name text not null,
   size integer not null,
   mime_type text,
   url text not null,
-  added_by_id text references staff(id) on delete set null,
+  added_by_id text,
   added_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -130,14 +130,14 @@ create table task_attachments (
 -- Time a person spent: a job time slot (type=job) or a call (type=call). Creating, editing or deleting a job entry must recompute Task.loggedHours. Calls have no project, task or note.
 create table time_logs (
   id text primary key,
-  staff_id text not null references staff(id) on delete restrict,
+  staff_id text not null,
   type text not null,
   mode text,
-  project_id text references projects(id) on delete set null,
-  task_id text references tasks(id) on delete set null,
+  project_id text,
+  task_id text,
   date date not null,
   start text not null,
-  end text not null,
+  "end" text not null,
   hours numeric(8,2),
   description text,
   created_at timestamptz not null default now(),
@@ -149,7 +149,7 @@ create table time_logs (
 -- Project stage. weightage % of contractValue is the payment due when it is complete. Staff with write access and admins add milestones (name, project, due date); only finance sets weightage and amounts.
 create table milestones (
   id text primary key,
-  project_id text not null references projects(id) on delete restrict,
+  project_id text not null,
   name text not null,
   weightage numeric(14,2),
   status text not null,
@@ -157,10 +157,10 @@ create table milestones (
   completed_date date,
   payment_amount numeric(14,2),
   payment_status text not null,
-  requested_by_id text references staff(id) on delete set null,
-  invoice text,
+  requested_by_id text,
+  invoice jsonb,
   paid_date date,
-  split text,
+  split jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (status in ('pending', 'in-progress', 'completed')),
@@ -170,12 +170,11 @@ create table milestones (
 -- A team member asking to join a project. The project manager accepts or declines it.
 create table access_requests (
   id text primary key,
-  project_id text not null references projects(id) on delete restrict,
-  staff_id text not null references staff(id) on delete restrict,
+  project_id text not null,
+  staff_id text not null,
   status text not null,
-  created_at timestamptz,
+  created_at timestamptz default now(),
   decided_at timestamptz,
-  created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (status in ('pending', 'accepted', 'declined'))
 );
@@ -183,12 +182,12 @@ create table access_requests (
 -- Documents filed under a project (drawings, contracts, photos). Created on project creation and from the Files page.
 create table project_files (
   id text primary key,
-  project_id text not null references projects(id) on delete restrict,
+  project_id text not null,
   name text not null,
   folder text not null,
   type text,
   size integer,
-  uploaded_by text references staff(id) on delete set null,
+  uploaded_by text,
   date date,
   url text not null,
   created_at timestamptz not null default now(),
@@ -200,9 +199,9 @@ create table project_files (
 create table activities (
   id text primary key,
   type text not null,
-  user_id text references staff(id) on delete set null,
-  project_id text references projects(id) on delete set null,
-  task_id text references tasks(id) on delete set null,
+  user_id text,
+  project_id text,
+  task_id text,
   message text not null,
   timestamp timestamptz,
   created_at timestamptz not null default now(),
@@ -215,7 +214,7 @@ create table users (
   email text not null unique,
   password_hash text not null,
   role text not null,
-  staff_id text references staff(id) on delete set null,
+  staff_id text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (role in ('admin', 'finance', 'member'))
@@ -226,6 +225,32 @@ create table project_members (
   staff_id text not null references staff(id) on delete cascade,
   primary key (project_id, staff_id)
 );
+
+alter table projects add foreign key (client_id) references clients(id) on delete restrict;
+alter table projects add foreign key (manager_id) references staff(id) on delete restrict;
+alter table projects add foreign key (created_by_id) references staff(id) on delete set null;
+alter table projects add foreign key (current_stage) references project_stages(id) on delete set null;
+alter table tasks add foreign key (project_id) references projects(id) on delete restrict;
+alter table tasks add foreign key (assignee_id) references staff(id) on delete restrict;
+alter table tasks add foreign key (reporter_id) references staff(id) on delete set null;
+alter table tasks add foreign key (milestone_id) references milestones(id) on delete set null;
+alter table task_comments add foreign key (task_id) references tasks(id) on delete restrict;
+alter table task_comments add foreign key (author_id) references staff(id) on delete set null;
+alter table task_attachments add foreign key (task_id) references tasks(id) on delete restrict;
+alter table task_attachments add foreign key (added_by_id) references staff(id) on delete set null;
+alter table time_logs add foreign key (staff_id) references staff(id) on delete restrict;
+alter table time_logs add foreign key (project_id) references projects(id) on delete set null;
+alter table time_logs add foreign key (task_id) references tasks(id) on delete set null;
+alter table milestones add foreign key (project_id) references projects(id) on delete restrict;
+alter table milestones add foreign key (requested_by_id) references staff(id) on delete set null;
+alter table access_requests add foreign key (project_id) references projects(id) on delete restrict;
+alter table access_requests add foreign key (staff_id) references staff(id) on delete restrict;
+alter table project_files add foreign key (project_id) references projects(id) on delete restrict;
+alter table project_files add foreign key (uploaded_by) references staff(id) on delete set null;
+alter table activities add foreign key (user_id) references staff(id) on delete set null;
+alter table activities add foreign key (project_id) references projects(id) on delete set null;
+alter table activities add foreign key (task_id) references tasks(id) on delete set null;
+alter table users add foreign key (staff_id) references staff(id) on delete set null;
 
 create index on tasks (project_id);
 create index on tasks (assignee_id);

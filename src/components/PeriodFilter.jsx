@@ -1,4 +1,4 @@
-import clsx from 'clsx'
+import SegmentedControl from './SegmentedControl'
 import { Input, Select } from './FormField'
 import { PERIOD_MODES, paidYears } from '../lib/period'
 import useStore from '../store/useStore'
@@ -8,14 +8,7 @@ export default function PeriodFilter({ value, onChange }) {
   const set = patch => onChange({ ...value, ...patch })
   return (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Revenue period">
-      <div className="flex items-center border border-surface-300 rounded-md overflow-hidden bg-surface-0" role="group" aria-label="Filter revenue by">
-        {PERIOD_MODES.map(([id, label]) => (
-          <button key={id} type="button" aria-pressed={value.mode === id} onClick={() => set({ mode: id })}
-            className={clsx('h-8 px-3 text-xs font-semibold whitespace-nowrap', value.mode === id ? 'bg-surface-200 text-surface-900' : 'text-surface-500 hover:text-surface-800')}>
-            {label}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl label="Filter revenue by" options={PERIOD_MODES} value={value.mode} onChange={mode => set({ mode })} />
       {value.mode === 'month' && <Input type="month" aria-label="Month" className="h-8 w-40 text-sm" value={value.month} onChange={e => set({ month: e.target.value })} />}
       {value.mode === 'year' && (
         <Select size="sm" aria-label="Year" className="w-28" value={value.year} onChange={e => set({ year: e.target.value })}>

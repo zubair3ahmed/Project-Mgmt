@@ -6,7 +6,10 @@ import Avatar from '../components/Avatar'
 import EmptyState from '../components/EmptyState'
 import PaymentBadge from '../components/PaymentBadge'
 import MilestoneFormModal from '../components/MilestoneFormModal'
-import { StatusBadge } from '../components/Badge'
+import Card from '../components/Card'
+import IconButton from '../components/IconButton'
+import StatCard from '../components/StatCard'
+import { Badge, StatusBadge } from '../components/Badge'
 import ProgressBar from '../components/ProgressBar'
 import { Select, Button } from '../components/FormField'
 import useStore from '../store/useStore'
@@ -106,12 +109,9 @@ export default function MilestonesPage() {
 
       <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
         <div className="grid grid-cols-3 gap-4">
-          {[['Milestones completed', `${completedCount} / ${filtered.length}`], ['Ready to raise', readyCount], ['With finance', requestedCount]].map(([k, v]) => (
-            <div key={k} className="bg-surface-0 border border-surface-300 rounded-lg shadow-sm p-4">
-              <p className="text-xs text-surface-500">{k}</p>
-              <p className="text-2xl font-bold text-surface-900 mt-1">{v}</p>
-            </div>
-          ))}
+          <StatCard label="Milestones completed" value={`${completedCount} / ${filtered.length}`} />
+          <StatCard label="Ready to raise" value={readyCount} />
+          <StatCard label="With finance" value={requestedCount} />
         </div>
 
         {Object.entries(projectGroups).map(([projectId, ms]) => {
@@ -121,10 +121,10 @@ export default function MilestonesPage() {
             <div key={projectId}>
               <div className="mb-3">
                 <h3 className="text-sm font-semibold text-surface-900">{project?.name}</h3>
-                <p className="text-2xs text-surface-500">{project?.type}{isClosed(project) && <span className="font-medium text-surface-600"> · Completed project: read-only</span>}</p>
+                <p className="text-xs text-surface-500">{project?.type}{isClosed(project) && <span className="font-medium text-surface-600"> · Completed project: read-only</span>}</p>
               </div>
 
-              <div data-tour="milestones" className="bg-surface-0 border border-surface-300 rounded-lg shadow-sm overflow-hidden">
+              <Card data-tour="milestones" className="overflow-hidden">
                 <table data-m-hide="3" className="data-table w-full text-sm">
                   <thead>
                     <tr>
@@ -147,9 +147,9 @@ export default function MilestonesPage() {
                       <tr>
                         <td className="px-4 py-3 text-sm font-medium text-surface-800">
                           <button type="button" onClick={() => toggle(m.id)} aria-expanded={open.has(m.id)} className="flex items-center gap-2 text-left hover:text-brand-700">
-                            <ChevronRight size={14} className={clsx('shrink-0 text-surface-400 transition-transform', open.has(m.id) && 'rotate-90')} />
+                            <ChevronRight size={14} className={clsx('shrink-0 text-surface-500 transition-transform', open.has(m.id) && 'rotate-90')} />
                             <span>{m.name}</span>
-                            {pr.total ? <span className={clsx('text-2xs font-semibold px-1.5 py-0.5 rounded-full border whitespace-nowrap', pr.complete ? 'bg-success-light text-success-dark border-success-border' : 'bg-surface-100 text-surface-600 border-surface-300')}>{pr.done}/{pr.total} jobs</span> : <span className="text-2xs text-surface-400 whitespace-nowrap">no jobs linked</span>}
+                            {pr.total ? <Badge tone={pr.complete ? 'success' : 'gray'} size="sm" dot={false}>{pr.done}/{pr.total} jobs</Badge> : <span className="text-xs text-surface-500 whitespace-nowrap">no jobs linked</span>}
                           </button>
                           {mayRaise && <Button size="sm" className="mt-2 md:hidden" onClick={() => raiseInvoiceWithConfirm(m)}><Send size={12} /> Raise invoice</Button>}
                         </td>
@@ -161,12 +161,12 @@ export default function MilestonesPage() {
                         </td>
                         <td className="px-4 py-3 text-right">
                           <div className="flex items-center justify-end gap-1">
-                            {isClosed(project) || locked ? <span className="h-8 w-8 flex items-center justify-center text-surface-400" title={locked ? 'With finance: this milestone cannot be changed' : 'Completed project: milestones cannot be changed'}><Lock size={13} /></span> : may && <>
+                            {isClosed(project) || locked ? <span className="h-8 w-8 flex items-center justify-center text-surface-500" title={locked ? 'With finance: this milestone cannot be changed' : 'Completed project: milestones cannot be changed'}><Lock size={13} /></span> : may && <>
                               {m.status !== 'completed' && pr.total === 0 && (
-                                <button onClick={() => handleComplete(m)} title="Mark complete" aria-label={`Mark ${m.name} complete`} className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-green-50 text-surface-400 hover:text-success"><CheckCircle size={14} /></button>
+                                <IconButton tone="success" onClick={() => handleComplete(m)} label={`Mark ${m.name} complete`}><CheckCircle size={14} /></IconButton>
                               )}
-                              <button onClick={() => setEditing({ milestone: m })} aria-label={`Edit ${m.name}`} className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-surface-100 text-surface-400 hover:text-surface-600"><Pencil size={13} /></button>
-                              <button onClick={() => handleDelete(m)} aria-label={`Delete ${m.name}`} className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-red-50 text-surface-400 hover:text-danger"><Trash2 size={13} /></button>
+                              <IconButton onClick={() => setEditing({ milestone: m })} label={`Edit ${m.name}`}><Pencil size={14} /></IconButton>
+                              <IconButton tone="danger" onClick={() => handleDelete(m)} label={`Delete ${m.name}`}><Trash2 size={14} /></IconButton>
                             </>}
                           </div>
                         </td>
@@ -176,7 +176,7 @@ export default function MilestonesPage() {
                     )})}
                   </tbody>
                 </table>
-              </div>
+              </Card>
             </div>
           )
         })}
@@ -197,8 +197,6 @@ export default function MilestonesPage() {
     </div>
   )
 }
-
-const TASK_TONE = { done: 'bg-success-light text-success-dark border-success-border', 'in-progress': 'bg-info-light text-brand-700 border-brand-200', review: 'bg-warning-light text-warning-dark border-warning-border' }
 
 function ProgressPanel({ m, tasks, staff }) {
   const pr = milestoneProgress(m, tasks)
@@ -231,7 +229,7 @@ function ProgressPanel({ m, tasks, staff }) {
                   <tr key={t.id} className="border-t border-surface-200">
                     <td className="px-4 py-2.5 font-medium text-surface-800">{t.title}</td>
                     <td className="px-4 py-2.5 max-sm:hidden">{who && <span className="flex items-center gap-2"><Avatar name={who.name} size="sm" interactive={false} />{who.name.split(' ')[0]}</span>}</td>
-                    <td className="px-4 py-2.5"><span className={clsx('text-2xs font-semibold px-2 py-0.5 rounded-full border whitespace-nowrap capitalize', TASK_TONE[t.status] || 'bg-surface-100 text-surface-600 border-surface-300')}>{t.status.replace('-', ' ')}</span></td>
+                    <td className="px-4 py-2.5"><StatusBadge status={t.status} /></td>
                   </tr>
                 )
               })}

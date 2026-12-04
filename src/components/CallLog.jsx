@@ -57,7 +57,7 @@ export default function CallLog({ entries, staff, perPerson, period, editable })
                 <p className="text-xs text-surface-500">{CALL_MODES[c.mode]}</p>
               </div>
               <span className="text-sm font-mono font-semibold text-surface-800">{formatMinutes(Math.round(c.hours * 60))}</span>
-              {editable && <button type="button" onClick={() => remove(c)} aria-label="Delete call" className="w-8 h-8 flex items-center justify-center rounded-md text-surface-500 hover:bg-red-50 hover:text-danger"><Trash2 size={13} /></button>}
+              {editable && <button type="button" onClick={() => remove(c)} aria-label="Delete call" className="w-8 h-8 flex items-center justify-center rounded-md text-surface-500 hover:bg-danger-light hover:text-danger"><Trash2 size={13} /></button>}
             </li>
           ))}
         </ul>

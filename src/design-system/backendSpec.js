@@ -63,7 +63,7 @@ export const ENTITIES = [
       f('managerId', 'id', { required: true, ref: 'Staff' }),
       f('createdById', 'id', { ref: 'Staff', note: 'Team members create their own projects; they are added to the team with write access.' }),
       f('teamIds', 'id[]', { ref: 'Staff', join: 'project_members', note: 'Members of the project team (manager excluded).' }),
-      f('access', 'string', { note: 'JSON map of staffId to "write" or "read" for people in teamIds. The manager and admins always have write. Only these people can see the project.' }),
+      f('access', 'string', { sql: 'jsonb', note: 'JSON map of staffId to "write" or "read" for people in teamIds. The manager and admins always have write. Only these people can see the project.' }),
       f('currentStage', 'id', { ref: 'ProjectStage' }),
       f('progress', 'integer', { readOnly: true, note: '0-100, computed from currentStage order.' }),
     ],
@@ -152,9 +152,9 @@ export const ENTITIES = [
       f('paymentAmount', 'number', { money: true, note: 'Weightage of the contract value; finance may override it before invoicing. Never returned to admin or members.' }),
       f('paymentStatus', 'enum:pending|ready|requested|invoiced|paid', { required: true, note: 'pending until its tasks are done; ready when complete; requested when staff raise the invoice; invoiced when finance has sent it; paid when finance records the payment. Every step after ready is a manual action.' }),
       f('requestedById', 'id', { ref: 'Staff', note: 'Who raised the invoice request.' }),
-      f('invoice', 'string', { note: 'JSON { number, date, dueDate, taxPercent, email, notes, sentAt }, set by finance when the invoice is marked sent.' }),
+      f('invoice', 'string', { sql: 'jsonb', note: 'JSON { number, date, dueDate, taxPercent, email, notes, sentAt }, set by finance when the invoice is marked sent.' }),
       f('paidDate', 'date', { note: 'Set by finance when the payment is recorded. Used for the revenue calendar filter.' }),
-      f('split', 'string', { money: true, note: 'JSON { RCC: { cost, revenue }, Steel: {…}, Detailing: {…} } in the project currency, typed by finance. Admins only ever receive department totals.' }),
+      f('split', 'string', { sql: 'jsonb', money: true, note: 'JSON { RCC: { cost, revenue }, Steel: {…}, Detailing: {…} } in the project currency, typed by finance. Admins only ever receive department totals.' }),
     ],
   },
   {
@@ -211,7 +211,7 @@ export const ENTITIES = [
 ]
 
 export const CUSTOM_ENDPOINTS = [
-  { method: 'POST', path: '/auth/login', summary: 'Sign in with email, password and the role tab used. Returns { token, user }.', roles: 'public' },
+  { method: 'POST', path: '/auth/login', summary: 'Sign in with email and password. Returns { token, user }.', roles: 'public' },
   { method: 'GET', path: '/auth/me', summary: 'Current user from the bearer token.', roles: 'any' },
   { method: 'POST', path: '/auth/logout', summary: 'Invalidate the session (optional for stateless JWT).', roles: 'any' },
   { method: 'POST', path: '/uploads', summary: 'multipart/form-data upload to object storage. Returns { url, name, size, mimeType }.', roles: 'any' },
@@ -243,7 +243,7 @@ export const PERMISSIONS = [
   { resource: 'Milestones', admin: 'Full access, no amounts', member: 'Create and edit in projects with write access; raise the invoice request. No amounts.', finance: 'Read all. Change amounts. Generate invoices, record payments.' },
   { resource: 'Invoices and payments', admin: 'No access (sees the stage only)', member: 'Raise an invoice request on a completed milestone.', finance: 'Full access.' },
   { resource: 'Department cost and revenue', admin: 'Department totals on the dashboard only', member: 'No access.', finance: 'Add and view per milestone.' },
-  { resource: 'Access requests', admin: 'No part (manages access directly)', member: 'Ask to join a project. The project manager accepts or declines.', finance: 'No access.' },
+  { resource: 'Access requests', admin: 'Read all, to follow them (manages access directly on the project)', member: 'Ask to join a project. The project manager accepts or declines.', finance: 'No access.' },
   { resource: 'Reports', admin: 'Delivery, hours and calls. No money.', member: 'No access.', finance: 'Full access, with job cost estimation.' },
   { resource: 'Users', admin: 'Full access', member: 'No access.' },
 ]

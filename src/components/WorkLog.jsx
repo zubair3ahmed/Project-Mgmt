@@ -101,7 +101,7 @@ export default function WorkLog({ task, canLog, readOnly, openSignal }) {
                 {mayChange && (
                   <div className="flex shrink-0">
                     <button type="button" onClick={() => edit(log)} aria-label="Edit entry" className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-surface-100 text-surface-500"><Pencil size={13} /></button>
-                    <button type="button" onClick={() => deleteTimeLogWithConfirm(log)} aria-label="Delete entry" className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-red-50 text-surface-500 hover:text-danger"><Trash2 size={13} /></button>
+                    <button type="button" onClick={() => deleteTimeLogWithConfirm(log)} aria-label="Delete entry" className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-danger-light text-surface-500 hover:text-danger"><Trash2 size={13} /></button>
                   </div>
                 )}
               </li>

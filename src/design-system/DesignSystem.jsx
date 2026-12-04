@@ -11,7 +11,7 @@ import PersonDialog from '@/components/PersonDialog'
 const NAV = [
   ['Start', [['overview', 'Overview'], ['getting-started', 'Getting started']]],
   ['Foundations', [['colors', 'Colors'], ['typography', 'Typography'], ['spacing', 'Spacing'], ['radius', 'Radius'], ['shadows', 'Shadows'], ['icons', 'Icons'], ['tokens-export', 'Export tokens']]],
-  ['Components', [['buttons', 'Button'], ['form-fields', 'Form fields'], ['badges', 'Badges and counts'], ['avatars', 'Avatar'], ['tabs', 'Tabs'], ['cards', 'Cards'], ['tables', 'Data table'], ['progress', 'Progress'], ['alerts', 'Alert'], ['toast', 'Toast'], ['modal', 'Modal'], ['attachments', 'Attachments'], ['charts', 'Charts'], ['smart-fill', 'Smart fill'], ['patterns', 'Patterns']]],
+  ['Components', [['buttons', 'Button'], ['form-fields', 'Form fields'], ['badges', 'Badges and counts'], ['avatars', 'Avatar'], ['tabs', 'Tabs'], ['cards', 'Cards'], ['tables', 'Data table'], ['progress', 'Progress'], ['alerts', 'Alert'], ['toast', 'Toast'], ['modal', 'Modal'], ['attachments', 'Attachments'], ['charts', 'Charts'], ['surfaces', 'Card and controls'], ['domain', 'Product components'], ['smart-fill', 'Smart fill'], ['patterns', 'Patterns']]],
   ['Backend', [['backend-start', 'Quick start'], ['backend-auth', 'Auth and roles'], ['backend-permissions', 'Permissions'], ['backend-rules', 'Business rules'], ['backend-model', 'Data model'], ['backend-endpoints', 'Endpoints'], ['backend-client', 'API client'], ['backend-downloads', 'Downloads']]],
 ]
 

@@ -566,7 +566,7 @@ paths:
       responses: { '204': { description: Deleted } }
   /auth/login:
     post:
-      summary: "Sign in with email, password and the role tab used. Returns { token, user }."
+      summary: "Sign in with email and password. Returns { token, user }."
       tags: [Custom]
       responses: { '200': { description: OK } }
   /auth/me:

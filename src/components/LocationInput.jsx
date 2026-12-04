@@ -55,7 +55,7 @@ export default function LocationInput({ value, country, onType, onPick, classNam
 
   return (
     <div className="relative">
-      <MapPin size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400 pointer-events-none" />
+      <MapPin size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-500 pointer-events-none" />
       <Input
         {...props}
         role="combobox"
@@ -90,7 +90,7 @@ export default function LocationInput({ value, country, onType, onPick, classNam
             ))}
             {searching && <li className="px-2 py-2 text-xs text-surface-500">Searching…</li>}
           </ul>
-          <p className="border-t border-surface-200 bg-surface-50 px-3 py-1.5 text-2xs text-surface-500">
+          <p className="border-t border-surface-200 bg-surface-50 px-3 py-1.5 text-xs text-surface-500">
             {live ? 'Places from Google Maps' : failed ? 'Google Maps is not responding. Showing the built-in city list.' : 'Built-in city list. Google Maps is not connected yet.'}
           </p>
         </div>

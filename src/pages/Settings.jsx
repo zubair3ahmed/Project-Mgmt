@@ -52,7 +52,7 @@ export default function Settings() {
             <div className="bg-surface-0 border border-surface-300 rounded-lg shadow-sm p-6 space-y-4">
               <div>
                 <p className="text-xs text-surface-500 mb-1">The six delivery stages</p>
-                <p className="text-xs text-surface-400 mb-2">Used as the starting milestones of a new project. Finance sets what each one is worth.</p>
+                <p className="text-xs text-surface-500 mb-2">Used as the starting milestones of a new project. Finance sets what each one is worth.</p>
                 <div className="space-y-2">
                   {projectStages.map(stage => (
                     <div key={stage.id} className="flex items-center gap-3 py-2">
@@ -85,7 +85,7 @@ export default function Settings() {
           <section>
             <h2 className="text-sm font-semibold text-surface-900 mb-3">Job Types</h2>
             <div className="bg-surface-0 border border-surface-300 rounded-lg shadow-sm p-6">
-              <p className="text-xs text-surface-400 mb-3">Available job types for the organization</p>
+              <p className="text-xs text-surface-500 mb-3">Available job types for the organization</p>
               <div className="flex gap-2 flex-wrap">
                 {['Design', 'Drafting', 'Review / QC', 'Analysis', 'Estimation', 'Report', 'Site Visit', 'Coordination'].map(t => (
                   <span key={t} className="inline-flex items-center h-8 px-3 text-xs font-medium bg-surface-50 text-surface-600 border border-surface-200 rounded-md">{t}</span>

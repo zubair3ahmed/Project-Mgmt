@@ -127,10 +127,10 @@ export default function FilesPage() {
                         <tr key={f.id} className="h-16 border-t border-surface-200 hover:bg-brand-50">
                           <td className="px-4 py-2 align-middle max-md:w-full max-md:max-w-0">
                             <div className="flex items-center gap-3 min-w-0">
-                              <Icon size={16} className="text-surface-400 shrink-0" />
+                              <Icon size={16} className="text-surface-500 shrink-0" />
                               <div className="min-w-0">
                                 <p className="text-sm font-medium text-surface-800 truncate" title={f.name}>{f.name}</p>
-                                <p className="text-2xs text-surface-500 truncate">{project?.name}</p>
+                                <p className="text-xs text-surface-500 truncate">{project?.name}</p>
                               </div>
                             </div>
                           </td>
@@ -146,7 +146,7 @@ export default function FilesPage() {
                             <div className="flex items-center justify-end gap-1">
                               {f.url ? <a href={f.url} download={f.name} aria-label={`Download ${f.name}`} className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-surface-100 text-surface-500"><Download size={14} /></a> : <span className="w-8 h-8 flex items-center justify-center rounded-md text-surface-300" title="Demo file, no download"><Download size={14} /></span>}
                               {!isClosed(project) && (isAdmin || (f.uploadedBy === staffId && canWrite(f.projectId))) ? (
-                                <button onClick={() => handleDelete(f)} aria-label={`Delete ${f.name}`} className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-red-50 text-surface-400 hover:text-danger"><Trash2 size={13} /></button>
+                                <button onClick={() => handleDelete(f)} aria-label={`Delete ${f.name}`} className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-danger-light text-surface-500 hover:text-danger"><Trash2 size={13} /></button>
                               ) : <span className="w-8 h-8" aria-hidden="true" />}
                             </div>
                           </td>

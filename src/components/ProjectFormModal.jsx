@@ -267,7 +267,7 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
         {form.teamIds.length > 0 && ` · ${form.teamIds.length + 1} people`}
       </p>
       <div className="flex items-center gap-2 shrink-0">
-        <span className="hidden sm:flex items-center gap-1 text-xs text-surface-400 mr-1"><kbd className="font-sans">⌘</kbd><CornerDownLeft size={12} /></span>
+        <span className="hidden sm:flex items-center gap-1 text-xs text-surface-500 mr-1"><kbd className="font-sans">⌘</kbd><CornerDownLeft size={12} /></span>
         <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
         <Button type="submit" form="project-form">{editing ? 'Save Changes' : 'Create Project'}</Button>
       </div>
@@ -416,7 +416,7 @@ export default function ProjectFormModal({ open, onClose, project, onAddClient }
         >
           <ChevronDown size={16} className={clsx('transition-transform', more && 'rotate-180')} />
           More options
-          <span className="text-xs font-normal text-surface-400">status, description</span>
+          <span className="text-xs font-normal text-surface-500">status, description</span>
         </button>
 
         {more && (

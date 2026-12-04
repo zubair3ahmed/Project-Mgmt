@@ -1,8 +1,8 @@
-import clsx from 'clsx'
+import Card from './Card'
 
 export default function StatCard({ label, value, sub, trend, className }) {
   return (
-    <div className={clsx('bg-surface-0 border border-surface-300 rounded-lg shadow-sm p-5', className)}>
+    <Card className={className ? `p-5 ${className}` : 'p-5'}>
       <p className="text-sm text-surface-500 font-medium mb-2">{label}</p>
       <p className="text-3xl font-bold text-surface-900 tracking-tight">{value}</p>
       {(sub || trend) && (
@@ -16,6 +16,6 @@ export default function StatCard({ label, value, sub, trend, className }) {
           {sub}
         </p>
       )}
-    </div>
+    </Card>
   )
 }

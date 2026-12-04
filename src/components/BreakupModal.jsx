@@ -52,7 +52,7 @@ export default function BreakupModal({ project, onClose }) {
                 <tbody>
                   {list.map(m => (
                     <tr key={m.id} className="border-t border-surface-200">
-                      <td className="px-4 py-2"><p className="font-medium text-surface-800">{m.name}</p>{isBilled(m) && <p className="text-2xs text-surface-500">Invoiced: cannot change</p>}</td>
+                      <td className="px-4 py-2"><p className="font-medium text-surface-800">{m.name}</p>{isBilled(m) && <p className="text-xs text-surface-500">Invoiced: cannot change</p>}</td>
                       <td className="px-2 py-2"><Input type="number" min="0" max="100" step="any" aria-label={`Share of ${m.name}`} disabled={isBilled(m)} value={values[m.id] ?? ''} onChange={e => set(m.id, e.target.value)} placeholder="e.g. 25" className="h-9" /></td>
                       <td className="px-4 py-2 text-right font-mono text-surface-700 whitespace-nowrap">{fullMoney(isBilled(m) ? m.paymentAmount : amount(m), code)}</td>
                     </tr>

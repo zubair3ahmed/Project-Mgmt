@@ -155,7 +155,7 @@ export default function Tour() {
         {cur.welcome && <span className="w-10 h-10 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center"><Sparkles size={20} /></span>}
         <div className="flex items-start justify-between gap-3">
           <h2 className="text-base font-semibold text-surface-900">{cur.welcome ? `${cur.title}${user?.name ? `, ${user.name.split(' ')[0]}` : ''}` : cur.title}</h2>
-          <button type="button" onClick={finish} aria-label="Skip tour" className="w-7 h-7 -mr-1 -mt-1 shrink-0 flex items-center justify-center rounded-md text-surface-400 hover:bg-surface-100 hover:text-surface-700"><X size={16} /></button>
+          <button type="button" onClick={finish} aria-label="Skip tour" className="w-7 h-7 -mr-1 -mt-1 shrink-0 flex items-center justify-center rounded-md text-surface-500 hover:bg-surface-100 hover:text-surface-700"><X size={16} /></button>
         </div>
         <p className="text-sm text-surface-600 leading-relaxed" aria-live="polite">{cur.body}</p>
         <div className="flex items-center justify-between gap-3 pt-1">

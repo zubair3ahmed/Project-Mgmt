@@ -28,7 +28,7 @@ export default function FinanceProject() {
         <div className="px-4 md:px-6 py-4 border-b border-surface-200 bg-surface-0 flex flex-col gap-4">
           <Link to="/projects" className="text-xs text-surface-500 hover:text-surface-800 flex items-center gap-1 w-fit"><ArrowLeft size={12} /> All projects</Link>
           <dl className="flex flex-wrap gap-x-10 gap-y-3">
-            {facts.map(([k, v]) => <div key={k}><dt className="text-xs text-surface-400 mb-1">{k}</dt><dd className="text-sm text-surface-700">{v}</dd></div>)}
+            {facts.map(([k, v]) => <div key={k}><dt className="text-xs text-surface-500 mb-1">{k}</dt><dd className="text-sm text-surface-700">{v}</dd></div>)}
           </dl>
           <MilestoneProgress project={project} />
         </div>

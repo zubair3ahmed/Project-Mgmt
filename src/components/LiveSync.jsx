@@ -26,6 +26,8 @@ function changesFor(user, before, after) {
     const asked = new Set(before.milestones.filter(m => m.paymentStatus === 'requested').map(m => m.id))
     after.milestones.filter(m => m.paymentStatus === 'requested' && !asked.has(m.id)).forEach(m => msgs.push({ title: 'New invoice request', detail: `${m.name} · ${after.projects.find(p => p.id === m.projectId)?.name || ''}`, to: '/' }))
   } else {
+    const asked = new Set((before.accessRequests || []).map(r => r.id))
+    ;(after.accessRequests || []).filter(r => !asked.has(r.id) && r.status === 'pending').forEach(r => msgs.push({ title: 'New project request', detail: `${name(r.staffId)} · ${after.projects.find(p => p.id === r.projectId)?.name || ''}`, to: '/projects' }))
     after.tasks.filter(t => known.has(t.id) && prev[t.id].status !== 'done' && t.status === 'done').forEach(t => msgs.push({ title: `${name(t.assigneeId)} finished a job`, detail: t.title, to: '/jobs' }))
     after.tasks.filter(t => !known.has(t.id) && t.reporterId && t.reporterId !== user.staffId).forEach(t => msgs.push({ title: `${name(t.reporterId)} created a job`, detail: t.title, to: '/jobs' }))
   }

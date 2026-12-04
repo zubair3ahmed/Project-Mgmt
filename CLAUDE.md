@@ -33,6 +33,7 @@ npm run docs:backend # regenerate docs/openapi.yaml, schema.sql, BACKEND.md from
   Finance reports say **Received** and **Cost** for projects.
 - **Access requests** (02/12/2026): a team member can ask to join a project (Projects > Request access); its manager (the owner)
   accepts with a level or declines from the top bar (`ProjectRequests`).
+  The admin sees every request under the bell, to follow them (view only).
 - **Departments** are RCC, Steel and Detailing (`lib/departments.js`). Every team member and every job has one; the admin dashboard has a
   tab per department, with no mixed view. A job needs sq.ft (RCC, Detailing) or tonnage (Steel).
 - **Money lives on milestones only, and belongs to finance.** A milestone's weightage % and amount are set by finance only (`BreakupModal`);
@@ -63,6 +64,8 @@ npm run docs:backend # regenerate docs/openapi.yaml, schema.sql, BACKEND.md from
 - **A completed project is read-only** (`isClosed` in `lib/access.js`) until an admin reopens it; finance can still
   invoice and record payments. It can only be completed when every milestone and job is finished.
 - Project categories: To Do (`planning`), In Progress, Completed. The six delivery stages are the milestone template.
+- **Jobs views:** board, list and calendar (day or week, no times; `components/JobCalendar.jsx`). A job shows on its due date and
+  on days time was logged on it; today also shows every job in progress or in review.
 - Top bar: centred search with one global action (admin: Add project, staff: Add job and Start call, finance: none). Other actions sit in the page bar.
 
 ## Where things are
@@ -72,8 +75,9 @@ npm run docs:backend # regenerate docs/openapi.yaml, schema.sql, BACKEND.md from
   `useAuth` keeps one session per tab (sessionStorage).
 - `src/design-system/` component library page and the backend spec that generates `docs/`.
 - `case-study/` the portfolio case study, prototype copy and LinkedIn video. Kept on this computer only, not in git.
-- Demo logins: admin `admin@structflow.com` / `admin123`; team members use `team123`
-  (for example `sneha.k@structflow.com`); finance `finance@structflow.com` / `finance123`. The account menu can start an empty workspace or reload demo data.
+- Demo logins (02/12 feedback: each person has their own): admin `admin@structflow.com` / `admin123`; finance
+  `finance@structflow.com` / `finance123`; each team member's password is their first name plus `123` (`sneha123`;
+  `passwordFor` in `store/useAuth.js`). The sign-in page shows no demo accounts (client feedback 04/12). The admin sees a person's sign-in on their Staff page; list in `docs/TEST-LOGINS.md`. The account menu can start an empty workspace or reload demo data.
 
 ## Style
 

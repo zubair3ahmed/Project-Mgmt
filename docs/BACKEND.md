@@ -12,9 +12,9 @@ Generated from `src/design-system/backendSpec.js`. Regenerate with `npm run docs
 
 ## 2. Authentication and roles
 
-- `POST /auth/login` with `{ email, password, as }` where `as` is `admin`, `finance` or `member` (the tab used on the sign-in page).
+- `POST /auth/login` with `{ email, password }`. The account decides the role. `as` (`admin`, `finance` or `member`) is optional; the sign-in page does not send it.
 - Return `{ token, user: { id, email, role, staffId, name, title } }`. Send the token as `Authorization: Bearer <token>`.
-- Reject with 401 for wrong credentials, 403 with code `WRONG_ROLE` when the account role differs from `as`, 403 with code `ACCOUNT_DISABLED` for inactive staff, and 429 after repeated failures.
+- Reject with 401 for wrong credentials, 403 with code `WRONG_ROLE` when `as` is sent and differs from the account role, 403 with code `ACCOUNT_DISABLED` for inactive staff, and 429 after repeated failures.
 
 ## 3. Permissions
 
@@ -31,7 +31,7 @@ Generated from `src/design-system/backendSpec.js`. Regenerate with `npm run docs
 | Milestones | Full access, no amounts | Read all. Change amounts. Generate invoices, record payments. | Create and edit in projects with write access; raise the invoice request. No amounts. |
 | Invoices and payments | No access (sees the stage only) | Full access. | Raise an invoice request on a completed milestone. |
 | Department cost and revenue | Department totals on the dashboard only | Add and view per milestone. | No access. |
-| Access requests | No part (manages access directly) | No access. | Ask to join a project. The project manager accepts or declines. |
+| Access requests | Read all, to follow them (manages access directly on the project) | No access. | Ask to join a project. The project manager accepts or declines. |
 | Reports | Delivery, hours and calls. No money. | Full access, with job cost estimation. | No access. |
 | Users | Full access | No access. | No access. |
 
@@ -301,7 +301,7 @@ Login accounts. role decides what the UI and API expose. staffId links an accoun
 
 | Method | Path | Roles | Purpose |
 |---|---|---|---|
-| POST | `/auth/login` | public | Sign in with email, password and the role tab used. Returns { token, user }. |
+| POST | `/auth/login` | public | Sign in with email and password. Returns { token, user }. |
 | GET | `/auth/me` | any | Current user from the bearer token. |
 | POST | `/auth/logout` | any | Invalidate the session (optional for stateless JWT). |
 | POST | `/uploads` | any | multipart/form-data upload to object storage. Returns { url, name, size, mimeType }. |
