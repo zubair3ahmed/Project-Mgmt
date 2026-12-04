@@ -36,7 +36,7 @@ export default function TeamDayView({ date, people, entries, onPerson, onEntry, 
         <div className="flex bg-surface-100 border-b border-surface-200">
           <div data-pinned className="sticky left-0 z-20 w-36 sm:w-56 shrink-0 bg-surface-100 px-3 py-2 text-xs font-semibold text-surface-700 border-r border-surface-200">Staff</div>
           <div className="relative h-8" style={{ width }}>
-            {hours.map(h => <span key={h} className="absolute top-2 pl-1 text-2xs font-mono text-surface-500" style={{ left: x(h) }}>{toTime(h)}</span>)}
+            {hours.map(h => <span key={h} className="absolute top-2 pl-1 text-xs font-mono text-surface-500" style={{ left: x(h) }}>{toTime(h)}</span>)}
           </div>
         </div>
         {people.map(person => {
@@ -49,7 +49,7 @@ export default function TeamDayView({ date, people, entries, onPerson, onEntry, 
                 <span className="max-sm:hidden"><Avatar name={person.name} size="sm" /></span>
                 <button type="button" onClick={() => onPerson(person.id)} className="min-w-0 text-left group" title={`See ${person.name}’s week`}>
                   <span className="block text-sm font-medium text-surface-800 truncate group-hover:text-brand-700 group-hover:underline">{person.name}</span>
-                  <span className="block text-2xs text-surface-500 truncate">{total ? `${total}h logged` : 'Nothing logged'}</span>
+                  <span className="block text-xs text-surface-500 truncate">{total ? `${total}h logged` : 'Nothing logged'}</span>
                 </button>
               </div>
               <div
@@ -76,8 +76,8 @@ export default function TeamDayView({ date, people, entries, onPerson, onEntry, 
                         aria-label={`${person.name}: ${job?.title || 'Deleted job'}, ${log.start} to ${log.end}`}
                         className={clsx('w-full h-full overflow-hidden rounded-md border px-1.5 flex flex-col items-start justify-center text-left hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600', editable && 'cursor-grab')}
                         style={{ borderColor: color, background: `color-mix(in srgb, ${color} 12%, white)` }}>
-                        <span className="w-full truncate text-2xs font-semibold leading-tight text-surface-900">{isClosed(project) && <Lock size={9} className="inline mr-1 -mt-px" />}{job?.title || 'Deleted job'}</span>
-                        <span className="w-full truncate text-2xs font-mono leading-tight text-surface-600">{slotLabel(log)}</span>
+                        <span className="w-full truncate text-xs font-semibold leading-tight text-surface-900">{isClosed(project) && <Lock size={9} className="inline mr-1 -mt-px" />}{job?.title || 'Deleted job'}</span>
+                        <span className="w-full truncate text-xs font-mono leading-tight text-surface-600">{slotLabel(log)}</span>
                       </button>
                       {editable && ['start', 'end'].map(edge => (
                         // drag either side to change when the slot starts or ends
@@ -90,7 +90,7 @@ export default function TeamDayView({ date, people, entries, onPerson, onEntry, 
                   )
                 })}
                 {preview && (
-                  <div data-preview className={clsx('absolute inset-y-1 z-10 flex items-center rounded-md border-2 shadow-md pointer-events-none px-1.5 whitespace-nowrap text-2xs font-mono font-semibold', preview.booked ? 'border-danger bg-red-50/90 text-danger' : 'border-brand-600 bg-brand-100/80 text-brand-800')} style={{ left: x(preview.start), minWidth: x(preview.end) - x(preview.start), width: x(preview.end) - x(preview.start) }}>
+                  <div data-preview className={clsx('absolute inset-y-1 z-10 flex items-center rounded-md border-2 shadow-md pointer-events-none px-1.5 whitespace-nowrap text-xs font-mono font-semibold', preview.booked ? 'border-danger bg-danger-light/90 text-danger' : 'border-brand-600 bg-brand-100/80 text-brand-800')} style={{ left: x(preview.start), minWidth: x(preview.end) - x(preview.start), width: x(preview.end) - x(preview.start) }}>
                     {toTime(preview.start)}–{toTime(preview.end)}
                     {preview.booked ? <span className="ml-1">· Booked</span> : preview.end - preview.start >= 120 && <span className="ml-1 font-normal">· {round((preview.end - preview.start) / 60)}h</span>}
                   </div>

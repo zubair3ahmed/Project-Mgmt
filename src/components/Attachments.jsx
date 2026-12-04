@@ -46,7 +46,7 @@ export function DropZone({ onAdd, count = 0, compact = false }) {
           over ? 'border-brand-600 bg-brand-50' : 'border-surface-300 bg-surface-50'
         )}
       >
-        <Upload size={20} className={over ? 'text-brand-600' : 'text-surface-400'} />
+        <Upload size={20} className={over ? 'text-brand-600' : 'text-surface-500'} />
         <p className="flex-1 text-sm text-surface-600">
           Drop files here, paste a screenshot, or{' '}
           <button type="button" onClick={() => inputRef.current?.click()} className="font-semibold text-brand-700 hover:underline">browse</button>
@@ -68,7 +68,7 @@ export function AttachmentList({ items, onRemove, canRemove = () => true }) {
         return (
           <li key={a.id} className="group relative flex flex-col rounded-lg border border-surface-300 bg-surface-0 overflow-hidden">
             <a href={a.url} target="_blank" rel="noreferrer" className="h-20 bg-surface-50 flex items-center justify-center overflow-hidden" title={`Open ${a.name}`}>
-              {isImage(a) ? <img src={a.url} alt={a.name} className="w-full h-full object-cover" /> : <Icon size={28} className="text-surface-400" />}
+              {isImage(a) ? <img src={a.url} alt={a.name} className="w-full h-full object-cover" /> : <Icon size={28} className="text-surface-500" />}
             </a>
             <div className="px-3 py-2 min-w-0">
               <p className="text-sm font-medium text-surface-800 truncate">{a.name}</p>

@@ -35,7 +35,7 @@ export default function TimeSlotFields({ value, onChange, conflicts = [] }) {
       </div>
       <p className="text-xs text-surface-500" aria-live="polite">{hours ? <>Duration <b className="font-mono text-surface-800">{hours}h</b></> : 'Pick a start and end time.'}</p>
       {conflicts.length > 0 && (
-        <div role="alert" className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-surface-800">
+        <div role="alert" className="flex items-start gap-2 rounded-md border border-danger-border bg-danger-light px-3 py-2 text-xs text-surface-800">
           <AlertCircle size={14} className="shrink-0 mt-px text-danger" />
           <p><b className="text-danger">Time slot already booked.</b> {bookedMessage(conflicts, tasks)}</p>
         </div>

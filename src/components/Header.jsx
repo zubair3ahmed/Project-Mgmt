@@ -94,9 +94,9 @@ export default function Header({ title, subtitle, actions, compact: asked }) {
       </div>
 
       <div className="flex items-center justify-end gap-2 shrink-0">
-        {/* team members answer and follow project requests here; the bell is a placeholder for the others */}
-        {user?.role === 'member' ? <ProjectRequests /> : (
-          <button className="max-sm:hidden h-8 w-8 flex items-center justify-center rounded-md text-surface-400 hover:text-surface-600 hover:bg-surface-50 transition-colors relative" aria-label="Notifications">
+        {/* project requests: team members answer them, the admin follows them. Finance has a placeholder bell. */}
+        {user?.role !== 'finance' ? <ProjectRequests /> : (
+          <button className="max-sm:hidden h-8 w-8 flex items-center justify-center rounded-md text-surface-500 hover:text-surface-600 hover:bg-surface-50 transition-colors relative" aria-label="Notifications">
             <Bell size={16} />
             <span className="absolute top-1 right-1 w-2 h-2 bg-danger rounded-full" />
           </button>

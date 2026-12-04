@@ -136,7 +136,7 @@ export default function Foundations() {
             )
           })}
         </div>
-        <CodeBlock code={"import { Plus } from 'lucide-react'\n\n<Button><Plus size={16} /> New Task</Button>"} />
+        <CodeBlock code={"import { Plus } from 'lucide-react'\n\n<Button><Plus size={16} /> New job</Button>"} />
       </Section>
 
       <Section id="tokens-export" title="Export tokens" description="Hand these to engineers or import them into Figma Tokens / Style Dictionary. Values are read live from the running theme.">

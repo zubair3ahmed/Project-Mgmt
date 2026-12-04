@@ -253,7 +253,7 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
         {created > 0 && <span className="text-sm text-success-dark font-medium">Job created</span>}
       </div>
       <div className="flex items-center gap-2 shrink-0">
-        <span className="hidden sm:flex items-center gap-1 text-xs text-surface-400 mr-1"><kbd className="font-sans">⌘</kbd><CornerDownLeft size={12} /></span>
+        <span className="hidden sm:flex items-center gap-1 text-xs text-surface-500 mr-1"><kbd className="font-sans">⌘</kbd><CornerDownLeft size={12} /></span>
         <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
         <Button type="submit" form="task-form">{editing ? 'Save Changes' : 'Create Job'}</Button>
       </div>
@@ -418,7 +418,7 @@ export default function TaskFormModal({ open, onClose, task, presetStatus, defau
         >
           <ChevronDown size={16} className={clsx('transition-transform', more && 'rotate-180')} />
           More options
-          <span className="text-xs font-normal text-surface-400">estimate {form.estimatedHours || 0}h · reporter, status, tags, notes</span>
+          <span className="text-xs font-normal text-surface-500">estimate {form.estimatedHours || 0}h · reporter, status, tags, notes</span>
         </button>
 
         {more && (

@@ -8,13 +8,20 @@ export const ADMIN_ACCOUNT = {
   staffId: 'S009', name: 'Zubair Ahmed', avatar: 'ZA', title: 'Organization Admin',
 }
 
-export const MEMBER_PASSWORD = 'team123'
 export const FINANCE_PASSWORD = 'finance123'
+
+// Demo only: each person has their own password, their first name followed by 123 (amit123).
+// A real backend replaces this with passwords the person sets themselves.
+export const passwordFor = s => {
+  if (s.id === ADMIN_ACCOUNT.staffId) return ADMIN_ACCOUNT.password
+  if (s.role === FINANCE_ROLE) return FINANCE_PASSWORD
+  return `${String(s.name).trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g, '')}123`
+}
 
 // the staff record's job role decides which kind of sign-in it gets
 const accountFor = s => ({
   email: s.email, status: s.status, staffId: s.id, name: s.name, avatar: s.avatar, title: s.role,
-  ...(s.role === FINANCE_ROLE ? { role: 'finance', password: FINANCE_PASSWORD } : { role: 'member', password: MEMBER_PASSWORD }),
+  role: s.role === FINANCE_ROLE ? 'finance' : 'member', password: passwordFor(s),
 })
 
 const staffAccounts = STAFF.filter(s => s.id !== 'S009').map(accountFor)

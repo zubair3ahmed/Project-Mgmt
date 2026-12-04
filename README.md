@@ -27,12 +27,16 @@ npm run dev
 
 ### Demo accounts (demo data only)
 
+The sign-in page shows no accounts; type one of these.
+
 | Role | Email | Password |
 |---|---|---|
 | Admin | admin@structflow.com | admin123 |
 | Finance | finance@structflow.com | finance123 |
-| Project manager (a team member who owns projects) | priya.p@structflow.com | team123 |
-| Team member | sneha.k@structflow.com | team123 |
+| Project manager (a team member who owns projects) | priya.p@structflow.com | priya123 |
+| Team member | sneha.k@structflow.com | sneha123 |
+
+Every team member has their own password: first name plus `123`. All accounts are in [docs/TEST-LOGINS.md](docs/TEST-LOGINS.md).
 
 To start over, use **Reload demo data** in the account menu.
 

@@ -21,7 +21,7 @@ function NavItem({ to, href, icon: Icon, label, count, collapsed, end }) {
       >
         <Icon size={20} className="shrink-0 text-surface-500 group-hover:text-surface-700" />
         {!collapsed && <span className="flex-1 truncate">{label}</span>}
-        {!collapsed && <ExternalLink size={14} className="text-surface-400" />}
+        {!collapsed && <ExternalLink size={14} className="text-surface-500" />}
       </a>
     )
   }

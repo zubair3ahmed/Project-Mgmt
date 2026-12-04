@@ -5,12 +5,13 @@ import { Clock } from 'lucide-react'
 import { ListTodo } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Plus, LayoutGrid, List, Pencil, Trash2, MessageSquare } from 'lucide-react'
+import { Plus, LayoutGrid, List, Pencil, Trash2, MessageSquare, CalendarDays } from 'lucide-react'
 import Header from '../components/Header'
 import { StatusBadge, PriorityBadge, Tag, CountBadge, toneForStatus } from '../components/Badge'
 import Avatar from '../components/Avatar'
 import Modal from '../components/Modal'
 import TaskFormModal from '../components/TaskFormModal'
+import JobCalendar from '../components/JobCalendar'
 import TaskComments from '../components/TaskComments'
 import TaskAttachments from '../components/TaskAttachments'
 import WorkLog from '../components/WorkLog'
@@ -55,6 +56,8 @@ export default function Tasks() {
   const setHideDoneDays = useStore(s => s.setHideDoneDays)
   const [showOld, setShowOld] = useState(false)
   const staff = useStore(s => s.staff)
+  const timeLogs = useStore(s => s.timeLogs)
+  const [filterPerson, setFilterPerson] = useState('all') // admin only
   const updateTaskStatus = useStore(s => s.updateTaskStatus)
   const milestones = useStore(s => s.milestones)
   const addTask = useStore(s => s.addTask)
@@ -74,12 +77,12 @@ export default function Tasks() {
     if (id) { setSelectedTask(id); setParams({}, { replace: true }) }
   }, [params, setParams])
 
-  const matching = tasks.filter(t => (filterProject === 'all' || t.projectId === filterProject) && (filterStatus === 'all' || t.status === filterStatus))
+  const matching = tasks.filter(t => (filterProject === 'all' || t.projectId === filterProject) && (filterStatus === 'all' || t.status === filterStatus) && (filterPerson === 'all' || t.assigneeId === filterPerson))
   const oldDone = matching.filter(t => isOldDone(t, hideDoneDays))
   const filtered = showOld ? matching : matching.filter(t => !oldDone.includes(t))
   // the board keeps only the chosen column when a status is picked
   const columns = filterStatus === 'all' ? TASK_STATUSES : [filterStatus]
-  const filtering = filterProject !== 'all' || filterStatus !== 'all'
+  const filtering = filterProject !== 'all' || filterStatus !== 'all' || filterPerson !== 'all'
   const task = selectedTask ? tasks.find(t => t.id === selectedTask) : null
 
   function openAdd(presetStatus) {
@@ -124,6 +127,12 @@ export default function Tasks() {
           {TASK_STATUSES.map(s => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
         </Select>
         {isAdmin && (
+          <Select size="sm" className="w-auto min-w-36" aria-label="Person filter" value={filterPerson} onChange={e => setFilterPerson(e.target.value)}>
+            <option value="all">Everyone</option>
+            {staff.filter(s => allTasks.some(t => t.assigneeId === s.id)).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </Select>
+        )}
+        {isAdmin && (
           <label className="flex items-center gap-2 text-xs text-surface-500">
             Hide done jobs after
             <Select size="sm" aria-label="Hide done jobs after" className="w-28" value={String(hideDoneDays)} onChange={e => { setHideDoneDays(Number(e.target.value)); setShowOld(false) }}>
@@ -131,15 +140,16 @@ export default function Tasks() {
             </Select>
           </label>
         )}
-        {oldDone.length > 0 && (
+        {view !== 'calendar' && oldDone.length > 0 && (
           <p className="text-xs text-surface-500">{showOld ? `Showing ${oldDone.length} older done job${oldDone.length > 1 ? 's' : ''}` : `${oldDone.length} done job${oldDone.length > 1 ? 's' : ''} older than ${HIDE_DONE_OPTIONS.find(o => o[0] === hideDoneDays)?.[1]} hidden`} · <button type="button" onClick={() => setShowOld(v => !v)} className="font-semibold text-brand-700 hover:underline">{showOld ? 'Hide again' : 'Show'}</button></p>
         )}
         {filtering && (
-          <p className="text-xs text-surface-500" aria-live="polite">{matching.length} of {tasks.length} jobs · <button type="button" onClick={() => { setFilterProject('all'); setFilterStatus('all') }} className="font-semibold text-brand-700 hover:underline">Clear filters</button></p>
+          <p className="text-xs text-surface-500" aria-live="polite">{matching.length} of {tasks.length} jobs · <button type="button" onClick={() => { setFilterProject('all'); setFilterStatus('all'); setFilterPerson('all') }} className="font-semibold text-brand-700 hover:underline">Clear filters</button></p>
         )}
         <div className="ml-auto flex items-center border border-surface-200 rounded-md overflow-hidden">
-          <button onClick={() => setView('board')} className={`h-8 w-8 flex items-center justify-center transition-colors ${view === 'board' ? 'bg-surface-100 text-surface-700' : 'text-surface-400 hover:text-surface-600'}`}><LayoutGrid size={14} /></button>
-          <button onClick={() => setView('list')} className={`h-8 w-8 flex items-center justify-center transition-colors ${view === 'list' ? 'bg-surface-100 text-surface-700' : 'text-surface-400 hover:text-surface-600'}`}><List size={14} /></button>
+          <button onClick={() => setView('board')} aria-label="Board view" title="Board" aria-pressed={view === 'board'} className={`h-8 w-8 flex items-center justify-center transition-colors ${view === 'board' ? 'bg-surface-100 text-surface-700' : 'text-surface-500 hover:text-surface-600'}`}><LayoutGrid size={14} /></button>
+          <button onClick={() => setView('list')} aria-label="List view" title="List" aria-pressed={view === 'list'} className={`h-8 w-8 flex items-center justify-center transition-colors ${view === 'list' ? 'bg-surface-100 text-surface-700' : 'text-surface-500 hover:text-surface-600'}`}><List size={14} /></button>
+          <button onClick={() => setView('calendar')} aria-label="Calendar view" title="Calendar" aria-pressed={view === 'calendar'} className={`h-8 w-8 flex items-center justify-center transition-colors ${view === 'calendar' ? 'bg-surface-100 text-surface-700' : 'text-surface-500 hover:text-surface-600'}`}><CalendarDays size={14} /></button>
         </div>
       </div>
 
@@ -152,6 +162,8 @@ export default function Tasks() {
               description="Jobs are the units of work your team picks up, each counting toward a milestone. Type one line like “Column schedule Prestige Towers @Amit !high due fri 8h” and the form fills itself."
               action={isAdmin || writableProjects.length > 0 ? { label: 'New job', icon: Plus, onClick: () => openAdd() } : undefined} />
           )
+        ) : view === 'calendar' ? (
+          <JobCalendar tasks={matching} projects={projects} staff={staff} timeLogs={timeLogs} showPerson={isAdmin} onOpen={setSelectedTask} />
         ) : matching.length === 0 && view === 'list' ? (
           <p className="text-sm text-surface-500 text-center py-12">No jobs match these filters.</p>
         ) : view === 'board' ? (
@@ -173,7 +185,7 @@ export default function Tasks() {
                         <div key={t.id} draggable={canEdit(t)} onDragStart={() => setDraggedTask(t.id)} onClick={() => setSelectedTask(t.id)}
                           className="bg-surface-0 border border-surface-300 rounded-lg shadow-sm p-3 cursor-pointer hover:border-surface-400 transition-colors">
                           <div className="flex items-start justify-between mb-2">
-                            <p className="text-xs text-surface-400">{project?.name}</p>
+                            <p className="text-xs text-surface-500">{project?.name}</p>
                             <PriorityBadge priority={t.priority} />
                           </div>
                           <p className="text-sm font-medium text-surface-800 mb-2 leading-snug">{t.title}</p>
@@ -193,8 +205,8 @@ export default function Tasks() {
                             </div>
                           </div>
                           {t.milestoneId && (
-                            <p className="mt-2 text-2xs font-medium text-surface-500 truncate" title="Milestone">
-                              <span className="text-surface-400">Milestone</span> · {milestones.find(m => m.id === t.milestoneId)?.name}
+                            <p className="mt-2 text-xs font-medium text-surface-500 truncate" title="Milestone">
+                              <span className="text-surface-500">Milestone</span> · {milestones.find(m => m.id === t.milestoneId)?.name}
                             </p>
                           )}
                           {canLog(t) && (
@@ -207,7 +219,7 @@ export default function Tasks() {
                               <div className="flex-1 h-1 bg-surface-100 rounded-full overflow-hidden">
                                 <div className="h-full bg-brand-400 rounded-full" style={{ width: `${Math.min(((t.loggedHours || 0) / t.estimatedHours) * 100, 100)}%` }} />
                               </div>
-                              <span className="text-2xs font-mono text-surface-400">{t.loggedHours || 0}/{t.estimatedHours}h</span>
+                              <span className="text-xs font-mono text-surface-500">{t.loggedHours || 0}/{t.estimatedHours}h</span>
                             </div>
                           )}
                         </div>
@@ -334,56 +346,56 @@ export function TaskDetail({ task, projects, staff, canEdit, canEditDetails = ca
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <p className="text-xs text-surface-400 mb-1">Project</p>
+          <p className="text-xs text-surface-500 mb-1">Project</p>
           <p className="text-sm text-surface-700 font-medium">{project?.name}</p>
         </div>
         <div>
-          <p className="text-xs text-surface-400 mb-1">Type</p>
+          <p className="text-xs text-surface-500 mb-1">Type</p>
           <p className="text-sm text-surface-700 capitalize">{task.type}</p>
         </div>
         <div>
-          <p className="text-xs text-surface-400 mb-1">Assignee</p>
+          <p className="text-xs text-surface-500 mb-1">Assignee</p>
           <div className="flex items-center gap-2">
             {assignee && <Avatar name={assignee.name} size="sm" />}
             <span className="text-sm text-surface-700">{assignee?.name}</span>
           </div>
         </div>
         <div>
-          <p className="text-xs text-surface-400 mb-1">Reporter</p>
+          <p className="text-xs text-surface-500 mb-1">Reporter</p>
           <div className="flex items-center gap-2">
             {reporter && <Avatar name={reporter.name} size="sm" />}
             <span className="text-sm text-surface-700">{reporter?.name || '—'}</span>
           </div>
         </div>
         <div>
-          <p className="text-xs text-surface-400 mb-1">Priority</p>
+          <p className="text-xs text-surface-500 mb-1">Priority</p>
           <PriorityBadge priority={task.priority} />
         </div>
         <div>
-          <p className="text-xs text-surface-400 mb-1">Due Date</p>
+          <p className="text-xs text-surface-500 mb-1">Due Date</p>
           <p className="text-sm text-surface-700">{task.dueDate || '—'}</p>
         </div>
         <div>
-          <p className="text-xs text-surface-400 mb-1">Time Tracking</p>
+          <p className="text-xs text-surface-500 mb-1">Time Tracking</p>
           <p className="text-sm font-mono text-surface-700">{task.loggedHours || 0} / {task.estimatedHours || 0} hours</p>
         </div>
         <div>
-          <p className="text-xs text-surface-400 mb-1">Department</p>
+          <p className="text-xs text-surface-500 mb-1">Department</p>
           <p className="text-sm text-surface-700">{task.department || '—'}</p>
         </div>
         <div>
-          <p className="text-xs text-surface-400 mb-1">Size</p>
+          <p className="text-xs text-surface-500 mb-1">Size</p>
           <p className="text-sm text-surface-700">{sizeLabel(task) || '—'}</p>
         </div>
         <div>
-          <p className="text-xs text-surface-400 mb-1">Created</p>
+          <p className="text-xs text-surface-500 mb-1">Created</p>
           <p className="text-sm text-surface-700">{task.createdDate}</p>
         </div>
       </div>
 
       {task.tags?.length > 0 && (
         <div>
-          <p className="text-xs text-surface-400 mb-2">Tags</p>
+          <p className="text-xs text-surface-500 mb-2">Tags</p>
           <div className="flex gap-2">{task.tags.map(tag => <Tag key={tag}>{tag}</Tag>)}</div>
         </div>
       )}

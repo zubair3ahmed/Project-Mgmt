@@ -82,7 +82,7 @@ export default function Payments({ projectId }) {
                 <tbody>
                   {list.map(m => (
                     <tr key={m.id}>
-                      <td className="px-4 py-3"><p className="font-medium text-surface-800">{m.name}</p>{m.invoice && <p className="text-2xs text-surface-500">{m.invoice.number}</p>}{m.paidDate && <p className="text-2xs text-surface-500">Paid {m.paidDate}</p>}</td>
+                      <td className="px-4 py-3"><p className="font-medium text-surface-800">{m.name}</p>{m.invoice && <p className="text-xs text-surface-500">{m.invoice.number}</p>}{m.paidDate && <p className="text-xs text-surface-500">Paid {m.paidDate}</p>}</td>
                       <td className="px-4 py-3 font-mono text-surface-600">{m.weightage ? `${m.weightage}%` : '—'}</td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <span className="font-mono text-surface-800">{fullMoney(m.paymentAmount, code)}</span>

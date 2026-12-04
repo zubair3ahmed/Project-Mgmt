@@ -10,7 +10,7 @@ export default function MilestoneProgress({ project, compact = false, className 
   const tasks = useStore(s => s.tasks)
   const p = projectProgress(project, milestones, tasks)
 
-  if (!p.total) return <p className={clsx('text-xs text-surface-400', className)}>No milestones yet</p>
+  if (!p.total) return <p className={clsx('text-xs text-surface-500', className)}>No milestones yet</p>
 
   const summary = `${p.achieved} of ${p.total} milestones achieved, ${p.percent}% of the project`
   const bar = (
@@ -46,7 +46,7 @@ export default function MilestoneProgress({ project, compact = false, className 
               {s.achieved && <Check size={12} className="shrink-0 text-success" />}
               <span className="truncate" title={s.milestone.name}>{s.milestone.name}</span>
             </p>
-            <p className="text-2xs text-surface-400">{s.achieved ? 'Achieved' : `${s.done}/${s.total} jobs`}</p>
+            <p className="text-xs text-surface-500">{s.achieved ? 'Achieved' : `${s.done}/${s.total} jobs`}</p>
           </li>
         ))}
       </ol>

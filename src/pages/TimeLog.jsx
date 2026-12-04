@@ -213,7 +213,7 @@ export default function TimeLog() {
                         <span className="w-full max-w-14 flex flex-col-reverse gap-px rounded-t-md overflow-hidden group-hover:opacity-80" style={{ height: `${(d.total / peak) * 70}%` }}>
                           {d.byProject.map(p => <span key={p.id} title={`${nameOf(p.id)}: ${p.hours}h`} style={{ flexGrow: p.hours, background: colorOf(p.id) }} />)}
                         </span>
-                        <span className="text-2xs text-surface-500 whitespace-nowrap">{dayLabel(d.date, { day: 'numeric', month: 'short' })}</span>
+                        <span className="text-xs text-surface-500 whitespace-nowrap">{dayLabel(d.date, { day: 'numeric', month: 'short' })}</span>
                       </a>
                     ))}
                   </div>
@@ -245,11 +245,11 @@ export default function TimeLog() {
                             </div>
                             <span className="text-sm font-mono font-semibold text-surface-800 w-12 text-right shrink-0">{log.hours}h</span>
                             {isAdmin ? null : closedEntry(log) ? (
-                              <span className="w-[4.25rem] shrink-0 flex justify-end pr-2 text-surface-400" title="Completed project: this entry cannot be changed"><Lock size={13} /></span>
+                              <span className="w-[4.25rem] shrink-0 flex justify-end pr-2 text-surface-500" title="Completed project: this entry cannot be changed"><Lock size={13} /></span>
                             ) : (
                               <div className="flex gap-1 shrink-0">
                                 <button onClick={() => logHours({ entry: log })} aria-label="Edit entry" className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-surface-100 text-surface-500"><Pencil size={13} /></button>
-                                <button onClick={() => deleteTimeLogWithConfirm(log)} aria-label="Delete entry" className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-red-50 text-surface-500 hover:text-danger"><Trash2 size={13} /></button>
+                                <button onClick={() => deleteTimeLogWithConfirm(log)} aria-label="Delete entry" className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-danger-light text-surface-500 hover:text-danger"><Trash2 size={13} /></button>
                               </div>
                             )}
                           </li>
@@ -278,8 +278,8 @@ export default function TimeLog() {
                 ['Date', dayLabel(viewing.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })],
                 ['Time slot', slotLabel(viewing)],
                 ['Duration', `${viewing.hours}h`],
-              ].map(([k, v]) => <div key={k}><dt className="text-xs text-surface-400 mb-1">{k}</dt><dd className="text-surface-800">{v}</dd></div>)}
-              <div className="col-span-2"><dt className="text-xs text-surface-400 mb-1">Note</dt><dd className="text-surface-800">{viewing.description || '—'}</dd></div>
+              ].map(([k, v]) => <div key={k}><dt className="text-xs text-surface-500 mb-1">{k}</dt><dd className="text-surface-800">{v}</dd></div>)}
+              <div className="col-span-2"><dt className="text-xs text-surface-500 mb-1">Note</dt><dd className="text-surface-800">{viewing.description || '—'}</dd></div>
             </dl>
             {closedEntry(viewing) && <p className="flex items-center gap-2 text-xs text-surface-500"><Lock size={12} /> Completed project: this entry cannot be changed.</p>}
             {job && <div className="flex justify-end"><Link to={`/jobs?task=${job.id}`} onClick={() => setViewing(null)} className="text-sm font-semibold text-brand-700 hover:underline">Open job</Link></div>}

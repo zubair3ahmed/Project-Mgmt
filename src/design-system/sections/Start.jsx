@@ -29,7 +29,8 @@ export default function Start() {
             <table className="data-table w-full text-sm"><thead><tr><th className="text-left px-4 py-3">Role</th><th className="text-left px-4 py-3">Email</th><th className="text-left px-4 py-3">Password</th></tr></thead>
               <tbody>
                 <tr><td className="px-4 py-3">Admin</td><td className="px-4 py-3 font-mono text-xs">admin@structflow.com</td><td className="px-4 py-3 font-mono text-xs">admin123</td></tr>
-                <tr><td className="px-4 py-3">Team member</td><td className="px-4 py-3 font-mono text-xs">sneha.k@structflow.com (any staff email)</td><td className="px-4 py-3 font-mono text-xs">team123</td></tr>
+                <tr><td className="px-4 py-3">Team member</td><td className="px-4 py-3 font-mono text-xs">sneha.k@structflow.com (any staff email)</td><td className="px-4 py-3 font-mono text-xs">sneha123</td></tr>
+                <tr><td className="px-4 py-3">Finance</td><td className="px-4 py-3 font-mono text-xs">finance@structflow.com</td><td className="px-4 py-3 font-mono text-xs">finance123</td></tr>
               </tbody>
             </table>
           </div>

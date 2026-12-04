@@ -34,7 +34,7 @@ export default function TimeCalendar({ days, entries, onSlot, onEntry, onChange,
             <div key={date} className="flex-1 min-w-0 flex items-center justify-between gap-1 px-2 py-2 border-l border-surface-200">
               <div className="min-w-0">
                 <p className={clsx('text-xs font-semibold truncate', date === today ? 'text-brand-700' : 'text-surface-900')}>{dayLabel(date, { weekday: 'short', day: 'numeric', month: 'short' })}</p>
-                <p className="text-2xs text-surface-500 font-mono">{total ? `${total}h` : 'No time'}</p>
+                <p className="text-xs text-surface-500 font-mono">{total ? `${total}h` : 'No time'}</p>
               </div>
               {onSlot && date <= today && (
                 <button type="button" onClick={() => onSlot({ date })} aria-label={`Log time on ${dayLabel(date, { weekday: 'long', day: 'numeric', month: 'long' })}`} title="Log time on this day" className="w-7 h-7 shrink-0 flex items-center justify-center rounded-md text-surface-500 hover:bg-surface-0 hover:text-brand-700">
@@ -48,7 +48,7 @@ export default function TimeCalendar({ days, entries, onSlot, onEntry, onChange,
 
       <div className="flex pt-2">
         <div className="w-14 shrink-0 relative" style={{ height: y(to) }}>
-          {hours.map(h => <span key={h} className="absolute right-2 -translate-y-1/2 text-2xs font-mono text-surface-400" style={{ top: y(h) }}>{toTime(h)}</span>)}
+          {hours.map(h => <span key={h} className="absolute right-2 -translate-y-1/2 text-xs font-mono text-surface-500" style={{ top: y(h) }}>{toTime(h)}</span>)}
         </div>
         {days.map(date => {
           const open = !!onSlot && date <= today
@@ -82,11 +82,11 @@ export default function TimeCalendar({ days, entries, onSlot, onEntry, onChange,
                       className={clsx('w-full h-full overflow-hidden rounded-md border px-1.5 py-0.5 flex flex-col items-start justify-start text-left hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600', editable && 'cursor-grab')}
                       style={{ borderColor: color, background: `color-mix(in srgb, ${color} 12%, white)` }}
                     >
-                      <span className={clsx('text-2xs font-semibold leading-tight text-surface-900 break-words', height < 48 ? 'line-clamp-1' : 'line-clamp-2')}>
+                      <span className={clsx('text-xs font-semibold leading-tight text-surface-900 break-words', height < 48 ? 'line-clamp-1' : 'line-clamp-2')}>
                         {isClosed(project) && <Lock size={9} className="inline mr-1 -mt-px" />}{job?.title || 'Deleted job'}
                       </span>
-                      {height >= 34 && <span className="text-2xs font-mono text-surface-600 truncate max-w-full">{slotLabel(log)}</span>}
-                      {height >= 74 && <span className="text-2xs text-surface-500 truncate max-w-full">{project?.name}</span>}
+                      {height >= 34 && <span className="text-xs font-mono text-surface-600 truncate max-w-full">{slotLabel(log)}</span>}
+                      {height >= 74 && <span className="text-xs text-surface-500 truncate max-w-full">{project?.name}</span>}
                     </button>
                     {editable && (
                       <>
@@ -101,7 +101,7 @@ export default function TimeCalendar({ days, entries, onSlot, onEntry, onChange,
                 )
               })}
               {preview && (
-                <div data-preview className={clsx('absolute inset-x-1 z-10 overflow-hidden rounded-md border-2 shadow-md pointer-events-none px-1.5 py-0.5 text-2xs font-mono font-semibold leading-tight', preview.booked ? 'border-danger bg-red-50/90 text-danger' : 'border-brand-600 bg-brand-100/80 text-brand-800')} style={{ top: y(preview.start), height: y(preview.end) - y(preview.start) }}>
+                <div data-preview className={clsx('absolute inset-x-1 z-10 overflow-hidden rounded-md border-2 shadow-md pointer-events-none px-1.5 py-0.5 text-xs font-mono font-semibold leading-tight', preview.booked ? 'border-danger bg-danger-light/90 text-danger' : 'border-brand-600 bg-brand-100/80 text-brand-800')} style={{ top: y(preview.start), height: y(preview.end) - y(preview.start) }}>
                   {toTime(preview.start)}–{toTime(preview.end)}
                   {preview.booked ? <span className="block">Already booked</span> : preview.end - preview.start >= 60 && <span className="block font-normal">{round((preview.end - preview.start) / 60)}h</span>}
                 </div>

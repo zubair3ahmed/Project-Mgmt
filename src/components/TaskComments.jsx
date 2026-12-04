@@ -130,7 +130,7 @@ export default function TaskComments({ taskId }) {
               <div className="flex items-center gap-2 text-sm">
                 <span className="font-semibold text-surface-900">{c.authorName}</span>
                 <span className="text-surface-500">{timeAgo(c.timestamp)}</span>
-                {c.edited && <span className="text-xs text-surface-400">(edited)</span>}
+                {c.edited && <span className="text-xs text-surface-500">(edited)</span>}
               </div>
               {editId === c.id ? (
                 <div className="flex flex-col gap-2">

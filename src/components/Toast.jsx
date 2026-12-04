@@ -36,6 +36,7 @@ export default function Toast() {
             {a.label}
           </button>
         ))}
+        {/* ds-ignore: surface-400 on surface-900 passes contrast */}
         <button type="button" onClick={hide} aria-label="Dismiss notification" className="w-8 h-8 flex items-center justify-center rounded-md text-surface-400 hover:bg-surface-700 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
           <X size={16} />
         </button>

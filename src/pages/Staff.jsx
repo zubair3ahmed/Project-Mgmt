@@ -2,7 +2,7 @@ import EmptyState from '../components/EmptyState'
 import { UsersRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Plus, Mail, Phone, Pencil, UserX, UserCheck } from 'lucide-react'
+import { Plus, Mail, Phone, Pencil, UserX, UserCheck, Copy } from 'lucide-react'
 import Header from '../components/Header'
 import Avatar from '../components/Avatar'
 import Tabs from '../components/Tabs'
@@ -12,6 +12,7 @@ import { FormField, Input, Select, Button, Textarea } from '../components/FormFi
 import useStore from '../store/useStore'
 import { DEPARTMENTS } from '../lib/departments'
 import { FINANCE_ROLE } from '../lib/roles'
+import { passwordFor } from '../store/useAuth'
 import { jobLogs, callMinutes, formatMinutes } from '../lib/calls'
 import { confirm } from '../store/useConfirm'
 import useToast from '../store/useToast'
@@ -155,15 +156,15 @@ export default function StaffPage() {
                       <p className="text-sm font-semibold text-surface-900">{s.name}</p>
                       <StatusBadge status={s.status} />
                     </div>
-                    <p className="text-xs text-surface-400 mt-1">{s.role}</p>
+                    <p className="text-xs text-surface-500 mt-1">{s.role}</p>
                     {s.department && <div className="mt-2"><Tag>{s.department}</Tag></div>}
                   </div>
                 </div>
                 <div className="grid grid-cols-4 gap-3 mt-4 pt-3 border-t border-surface-50">
-                  <div><p className="text-2xs text-surface-400">Jobs</p><p className="text-sm font-semibold text-surface-800">{metrics.tasks}</p></div>
-                  <div><p className="text-2xs text-surface-400">Completed</p><p className="text-sm font-semibold text-success">{metrics.completed}</p></div>
-                  <div><p className="text-2xs text-surface-400">In Progress</p><p className="text-sm font-semibold text-info">{metrics.inProgress}</p></div>
-                  <div><p className="text-2xs text-surface-400">Hours</p><p className="text-sm font-semibold text-surface-800 font-mono">{metrics.totalHours}h</p></div>
+                  <div><p className="text-xs text-surface-500">Jobs</p><p className="text-sm font-semibold text-surface-800">{metrics.tasks}</p></div>
+                  <div><p className="text-xs text-surface-500">Completed</p><p className="text-sm font-semibold text-success">{metrics.completed}</p></div>
+                  <div><p className="text-xs text-surface-500">In Progress</p><p className="text-sm font-semibold text-info">{metrics.inProgress}</p></div>
+                  <div><p className="text-xs text-surface-500">Hours</p><p className="text-sm font-semibold text-surface-800 font-mono">{metrics.totalHours}h</p></div>
                 </div>
               </div>
             )
@@ -235,6 +236,16 @@ export default function StaffPage() {
   )
 }
 
+async function copySignIn(person) {
+  const text = `StructFlow sign-in for ${person.name}\nEmail: ${person.email}\nPassword: ${passwordFor(person)}`
+  try {
+    await navigator.clipboard.writeText(text)
+    useToast.getState().show({ title: 'Sign-in copied', detail: person.name })
+  } catch {
+    useToast.getState().show({ tone: 'warning', title: 'Could not copy', detail: 'Select the text and copy it by hand.' })
+  }
+}
+
 function StaffDetail({ person, tasks: allTasks, timeLogs, staff, onEdit, onToggleStatus }) {
   const assignedTasks = allTasks.filter(t => t.assigneeId === person.id)
   const completed = assignedTasks.filter(t => t.status === 'done').length
@@ -254,7 +265,7 @@ function StaffDetail({ person, tasks: allTasks, timeLogs, staff, onEdit, onToggl
           <div>
             <p className="text-base font-semibold text-surface-900">{person.name}</p>
             <p className="text-sm text-surface-500">{[person.role, person.department].filter(Boolean).join(' · ')}</p>
-            <div className="flex items-center gap-4 mt-2 text-xs text-surface-400">
+            <div className="flex items-center gap-4 mt-2 text-xs text-surface-500">
               <span className="flex items-center gap-1"><Mail size={12} /> {person.email}</span>
               <span className="flex items-center gap-1"><Phone size={12} /> {person.phone}</span>
             </div>
@@ -268,6 +279,16 @@ function StaffDetail({ person, tasks: allTasks, timeLogs, staff, onEdit, onToggl
         </div>
       </div>
 
+      {person.status === 'active' && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-surface-300 bg-surface-50 p-3">
+          <div className="min-w-0">
+            <p className="text-xs text-surface-500">Their test sign-in</p>
+            <p className="text-sm font-mono text-surface-900 break-all" data-signin>{person.email} · {passwordFor(person)}</p>
+          </div>
+          <Button variant="secondary" size="sm" onClick={() => copySignIn(person)}><Copy size={12} /> Copy</Button>
+        </div>
+      )}
+
       <div className="grid grid-cols-4 gap-4">
         {[
           { label: 'Completion Rate', value: `${completionRate}%` },
@@ -276,14 +297,14 @@ function StaffDetail({ person, tasks: allTasks, timeLogs, staff, onEdit, onToggl
           { label: 'Utilization', value: `${utilization}%` },
         ].map(({ label, value }) => (
           <div key={label} className="bg-surface-50 border border-surface-300 rounded-lg p-3">
-            <p className="text-2xs text-surface-400">{label}</p>
+            <p className="text-xs text-surface-500">{label}</p>
             <p className="text-xl font-bold text-surface-900 font-mono">{value}</p>
           </div>
         ))}
       </div>
 
       <div>
-        <p className="text-xs text-surface-400 mb-2">Active Projects</p>
+        <p className="text-xs text-surface-500 mb-2">Active Projects</p>
         <div className="space-y-2">
           {projectIds.map(pid => {
             const project = projects.find(p => p.id === pid)
@@ -299,7 +320,7 @@ function StaffDetail({ person, tasks: allTasks, timeLogs, staff, onEdit, onToggl
       </div>
 
       <div>
-        <p className="text-xs text-surface-400 mb-2">Assigned Jobs</p>
+        <p className="text-xs text-surface-500 mb-2">Assigned Jobs</p>
         <div className="space-y-1">
           {assignedTasks.slice(0, 8).map(t => (
             <div key={t.id} className="flex items-center justify-between py-2 border-b border-surface-50 last:border-0">

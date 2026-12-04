@@ -9,6 +9,8 @@ import RequestAccessModal from '../components/RequestAccessModal'
 import { UserPlus } from 'lucide-react'
 import { IndianRupee } from 'lucide-react'
 import { formatMoney, currencyOf, toBase } from '../lib/money'
+import Card from '../components/Card'
+import IconButton from '../components/IconButton'
 import Tabs from '../components/Tabs'
 import { StatusBadge, PriorityBadge, CountBadge } from '../components/Badge'
 import { AvatarGroup } from '../components/Avatar'
@@ -85,7 +87,7 @@ export default function Projects() {
       </div>
       <div className="px-6 pt-4 flex flex-wrap items-center gap-3">
         <div className="relative w-64">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400" />
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-500" />
           <Input value={f.q} onChange={e => setFilter('q', e.target.value)} aria-label="Filter projects" placeholder="Filter by name, client, location" className="h-8 pl-9 text-sm" />
         </div>
         <Select size="sm" className="w-auto min-w-36" aria-label="Client filter" value={f.client} onChange={e => setFilter('client', e.target.value)}>
@@ -120,7 +122,7 @@ export default function Projects() {
         </span>
       </div>
       <div className="flex-1 overflow-y-auto p-6">
-        <div className="bg-surface-0 border border-surface-300 rounded-lg shadow-sm overflow-hidden">
+        <Card className="overflow-hidden">
           <table data-m-hide="2 4 6 7" className="data-table w-full text-sm">
             <thead>
               <tr>
@@ -143,9 +145,9 @@ export default function Projects() {
                   <tr key={p.id} className="transition-colors">
                     <td className="px-4 py-3">
                       <Link to={`/projects/${p.id}`} className="text-sm font-medium text-surface-800 hover:text-brand-600 transition-colors">{p.name}</Link>
-                      <p className="text-2xs text-surface-400 mt-1">{p.type} · {p.location}</p>
+                      <p className="text-xs text-surface-500 mt-1">{p.type} · {p.location}</p>
                     </td>
-                    <td className="px-4 py-3 text-xs text-surface-600">{client?.name || <span className="text-surface-400" title="No client added">—</span>}</td>
+                    <td className="px-4 py-3 text-xs text-surface-600">{client?.name || <span className="text-surface-500" title="No client added">—</span>}</td>
                     <td className="px-4 py-3"><StatusBadge status={p.status} /></td>
                     <td className="px-4 py-3"><PriorityBadge priority={p.priority} /></td>
                     <td className="px-4 py-3 w-52"><MilestoneProgress project={p} compact /></td>
@@ -154,11 +156,9 @@ export default function Projects() {
                     {isMember && <td className="px-4 py-3 text-xs text-surface-600 whitespace-nowrap">{accessLevel(p, user) === 'write' ? 'Can edit' : 'View only'}</td>}
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
-                        {isFinance && <button type="button" onClick={() => setContract(p)} aria-label={`Contract value for ${p.name}`} title="Contract value" className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-surface-100 text-surface-500"><IndianRupee size={13} /></button>}
-                        {!isFinance && canWrite(p.id) && <button type="button" onClick={() => openProject(p)} aria-label={`Edit ${p.name}`} title="Edit project" className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-surface-100 text-surface-500"><Pencil size={14} /></button>}
-                        <Link to={`/projects/${p.id}`} aria-label={`Open ${p.name}`} className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-surface-100 text-surface-500">
-                          <ArrowUpRight size={14} />
-                        </Link>
+                        {isFinance && <IconButton onClick={() => setContract(p)} label={`Contract value for ${p.name}`}><IndianRupee size={14} /></IconButton>}
+                        {!isFinance && canWrite(p.id) && <IconButton onClick={() => openProject(p)} label={`Edit ${p.name}`}><Pencil size={14} /></IconButton>}
+                        <IconButton to={`/projects/${p.id}`} label={`Open ${p.name}`}><ArrowUpRight size={14} /></IconButton>
                       </div>
                     </td>
                   </tr>
@@ -178,7 +178,7 @@ export default function Projects() {
               )}
             </tbody>
           </table>
-        </div>
+        </Card>
       </div>
       <CommercialsModal project={contract} onClose={() => setContract(null)} />
       <RequestAccessModal open={asking} onClose={() => setAsking(false)} />

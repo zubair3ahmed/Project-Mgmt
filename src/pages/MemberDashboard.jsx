@@ -1,3 +1,4 @@
+import { STATUS_SERIES as ALL_STATUSES } from '../lib/statusSeries'
 import MilestoneProgress from '../components/MilestoneProgress'
 import EmptyState from '../components/EmptyState'
 import { Coffee } from 'lucide-react'
@@ -12,12 +13,7 @@ import { useAccess } from '../lib/access'
 import { jobLogs } from '../lib/calls'
 import useStore from '../store/useStore'
 
-const STATUS_SERIES = [
-  { key: 'todo', label: 'To Do', color: '#98a2b3' },
-  { key: 'in-progress', label: 'In Progress', color: '#1570ef' },
-  { key: 'review', label: 'In Review', color: '#dc6803' },
-  { key: 'done', label: 'Done', color: '#079455' },
-]
+const STATUS_SERIES = ALL_STATUSES.filter(s => s.key !== 'backlog').map(s => s.key === 'review' ? { ...s, label: 'In Review' } : s)
 
 const dayDiff = d => Math.round((new Date(d + 'T00:00:00') - new Date(new Date().toDateString())) / 86400000)
 
